@@ -12,12 +12,15 @@ export function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   return (
     <div className="page auth">
       <div className="auth-art"><Art scene="temple" seed="login-mathi-devi" palette={2} /></div>
-      <form className="auth-card" onSubmit={e => {
+      <form className="auth-card" onSubmit={async e => {
         e.preventDefault();
-        const r = login(username, password);
+        setBusy(true);
+        const r = await login(username, password);
+        setBusy(false);
         if (typeof r === 'string') return setErr(r);
         toast(`Welcome, ${r.name}`);
         nav(params.get('next') || VIEW_HOME[r.role], { replace: true });
@@ -30,7 +33,7 @@ export function Login() {
         <label>Username<input autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required autoCapitalize="none" /></label>
         <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
         {err && <p className="error" role="alert">{err}</p>}
-        <button className="btn primary block">Log in</button>
+        <button className="btn primary block" disabled={busy}>Log in</button>
         <p className="muted small center">New here? <Link to={'/signup' + (params.get('next') ? '?next=' + encodeURIComponent(params.get('next')!) : '')}>Create an account</Link></p>
         <details className="demo">
           <summary>Demo accounts</summary>
@@ -52,13 +55,16 @@ export function Signup() {
   const [role, setRole] = useState<'user' | 'business'>(params.get('role') === 'business' ? 'business' : 'user');
   const [f, setF] = useState({ name: '', username: '', email: '', phone: '', password: '', village: '' });
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <div className="page auth">
       <div className="auth-art"><Art scene={role === 'business' ? 'temple' : 'village'} seed={'signup' + role} palette={1} /></div>
-      <form className="auth-card" onSubmit={e => {
+      <form className="auth-card" onSubmit={async e => {
         e.preventDefault();
-        const r = signup({ ...f, role, village: f.village || undefined });
+        setBusy(true);
+        const r = await signup({ ...f, role, village: f.village || undefined });
+        setBusy(false);
         if (typeof r === 'string') return setErr(r);
         toast(role === 'business' ? 'Business account created' : 'Welcome to ZangTi Fayul');
         nav(params.get('next') || (role === 'business' ? '/business' : '/'), { replace: true });
@@ -78,7 +84,7 @@ export function Signup() {
         )}
         <label>Password<input type="password" value={f.password} onChange={set('password')} required autoComplete="new-password" /></label>
         {err && <p className="error" role="alert">{err}</p>}
-        <button className="btn primary block">Sign up</button>
+        <button className="btn primary block" disabled={busy}>Sign up</button>
         <p className="muted small center">Have an account? <Link to="/login">Log in</Link></p>
       </form>
     </div>

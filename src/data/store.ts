@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { DB, Session, User, View } from './types';
 import { buildSeed } from './seed';
+import { hashPassword, isPasswordHash } from './password';
+
+type LegacyUser = User & { password?: string };
 
 const DB_KEY = 'zangti.db.v1';
 const SESSION_KEY = 'zangti.session.v1';
@@ -75,5 +78,27 @@ export function resetDemo() {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
   setSession(null);
 }
+
+const needsPasswordMigration = (d: DB) => d.users.some(u => !isPasswordHash(u.passwordHash) || 'password' in u);
+
+async function migratePasswords() {
+  const legacy = db.users.filter(u => !isPasswordHash(u.passwordHash)) as LegacyUser[];
+  const hashed = new Map(await Promise.all(legacy.map(async u => [u.id, u.password ? await hashPassword(u.password) : ''] as const)));
+  mutate(d => {
+    for (const u of d.users as LegacyUser[]) {
+      const h = hashed.get(u.id);
+      if (h !== undefined && !isPasswordHash(u.passwordHash)) u.passwordHash = h;
+      delete u.password;
+    }
+    d.version = Math.max(d.version ?? 1, 3);
+  });
+}
+
+let migration: Promise<void> = needsPasswordMigration(db) ? migratePasswords() : Promise.resolve();
+window.addEventListener('storage', e => {
+  if (e.key === DB_KEY && needsPasswordMigration(db)) migration = migratePasswords();
+});
+/** Resolves once any plain-text passwords from older saved data have been replaced by hashes. */
+export const passwordsReady = () => migration;
 
 export const uid = (p: string) => p + '-' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);

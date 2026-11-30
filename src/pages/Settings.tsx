@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession, resetDemo } from '../data/store';
-import { logout, updateProfile } from '../data/actions';
+import { changePassword, logout, updateProfile } from '../data/actions';
 import { RequireView, VIEW_LABEL } from '../components/Layout';
 import { Avatar, Icon, resizeImage, toast } from '../components/ui';
 
@@ -16,6 +16,7 @@ function SettingsInner() {
   const [pw, setPw] = useState({ current: '', next: '' });
   const [err, setErr] = useState('');
   const [pwErr, setPwErr] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
 
   return (
     <div className="page settings">
@@ -50,17 +51,18 @@ function SettingsInner() {
         <button className="btn primary block">Save profile</button>
       </form>
 
-      <form className="form-card" onSubmit={e => {
+      <form className="form-card" onSubmit={async e => {
         e.preventDefault();
-        if (pw.current !== me!.password) return setPwErr('Current password is wrong.');
-        const r = updateProfile({ password: pw.next });
+        setPwBusy(true);
+        const r = await changePassword(pw.current, pw.next);
+        setPwBusy(false);
         setPwErr(r ?? ''); if (!r) { setPw({ current: '', next: '' }); toast('Password changed'); }
       }}>
         <h3>Password</h3>
         <label>Current password<input type="password" value={pw.current} onChange={e => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" /></label>
         <label>New password<input type="password" value={pw.next} onChange={e => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" /></label>
         {pwErr && <p className="error" role="alert">{pwErr}</p>}
-        <button className="btn primary block">Change password</button>
+        <button className="btn primary block" disabled={pwBusy}>Change password</button>
       </form>
 
       <div className="form-card">

@@ -1,4 +1,5 @@
 import type { DB, User, Taxi, Order } from './types';
+import { DEMO_HASHES } from './demoHashes';
 
 const DAY = 86400000;
 function at(days: number, hour = 9): number {
@@ -8,7 +9,7 @@ function at(days: number, hour = 9): number {
 }
 
 const u = (id: string, username: string, role: User['role'], name: string, extra: Partial<User> = {}): User => ({
-  id, username, password: 'demo123', role, name,
+  id, username, passwordHash: DEMO_HASHES[id] ?? '', role, name,
   email: `${username.toLowerCase()}@zangti.in`, phone: '+91 94180 ' + String(10000 + Math.abs(hash(id)) % 89999),
   friends: [], createdAt: at(-120), ...extra,
 });
@@ -17,7 +18,7 @@ function hash(s: string) { let h = 0; for (const c of s) h = (h * 31 + c.charCod
 
 export function buildSeed(): DB {
   const users: User[] = [
-    u('admin', 'Admin', 'admin', 'ZangTi Admin', { password: 'Admin', email: 'admin@zangti.in', village: 'Reckong Peo' }),
+    u('admin', 'Admin', 'admin', 'ZangTi Admin', { email: 'admin@zangti.in', village: 'Reckong Peo' }),
     u('b-negi', 'negi_homestays', 'business', 'Negi Family Homestays', { village: 'Kalpa', bio: 'Three generations hosting in apple country.' }),
     u('b-baspa', 'baspa_cottages', 'business', 'Baspa River Cottages', { village: 'Sangla' }),
     u('b-nako', 'nako_mudhouse', 'business', 'Nako Lake Mud House', { village: 'Nako' }),
@@ -60,7 +61,7 @@ export function buildSeed(): DB {
   ];
 
   const db: DB = {
-    version: 2,
+    version: 3,
     users,
     places: [
       { id: 'p1', name: 'Kinner Kailash', kind: 'peak', altitude: 6050, scene: 'peak', blurb: 'Sacred to Shiva; its 79-ft Shivling rock pinnacle changes colour through the day. Seen best from Kalpa at dawn.' },

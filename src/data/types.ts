@@ -8,7 +8,8 @@ export type Scene =
 export interface User {
   id: string;
   username: string;
-  password: string;
+  /** PBKDF2 hash from data/password.ts; the raw password is never stored. */
+  passwordHash: string;
   role: Role;
   name: string;
   email: string;
