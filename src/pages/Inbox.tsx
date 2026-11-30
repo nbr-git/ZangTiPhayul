@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { markRead, sendMessage, toggleFriend } from '../data/actions';
-import { attachmentHref } from '../components/social';
+import { attachmentHref, liveTitle } from '../components/social';
 import { Avatar, Empty, Icon, ago, fmtDateTime } from '../components/ui';
 import { RequireView } from '../components/Layout';
 
@@ -42,7 +42,7 @@ function InboxInner() {
               <li key={otherId}>
                 <Link to={'/inbox/' + otherId} className={unread ? 'unread' : ''}>
                   <Avatar user={other} size={46} />
-                  <span className="grow"><strong>{other?.name}</strong><small>{m.kind === 'call' ? '📞 Call request' : m.kind === 'share' ? `Shared: ${m.attachment?.title}` : m.text}</small></span>
+                  <span className="grow"><strong>{other?.name}</strong><small>{m.kind === 'call' ? '📞 Call request' : m.kind === 'share' ? `Shared: ${m.attachment ? liveTitle(db, m.attachment) : ''}` : m.text}</small></span>
                   <span className="thread-meta"><small>{ago(m.at)}</small>{unread > 0 && <span className="badge inline">{unread}</span>}</span>
                 </Link>
               </li>
@@ -102,7 +102,7 @@ function ChatInner() {
           <div key={m.id} className={'bubble ' + (m.fromId === me!.id ? 'out' : 'in') + (m.kind !== 'text' ? ' special' : '')}>
             {m.kind === 'call' && <strong><Icon name="phone" size={14} /> Call-back request</strong>}
             {m.text && <p>{m.text}</p>}
-            {m.attachment && <Link to={attachmentHref(m.attachment)} className="attach"><Icon name="share" size={14} /> {m.attachment.title}</Link>}
+            {m.attachment && <Link to={attachmentHref(m.attachment)} className="attach"><Icon name="share" size={14} /> {liveTitle(db, m.attachment)}</Link>}
             <small>{fmtDateTime(m.at)}</small>
           </div>
         ))}

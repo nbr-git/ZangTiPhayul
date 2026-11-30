@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { addComment, deletePost, sendMessage, toggleLike } from '../data/actions';
-import type { Attachment, Post } from '../data/types';
+import type { Attachment, DB, Post } from '../data/types';
 import Art from './Art';
 import { Avatar, Icon, Sheet, ago, toast } from './ui';
 
@@ -17,6 +17,15 @@ export function useGuard() {
 }
 
 const PATHS: Record<Attachment['type'], string> = { post: '/feed', event: '/events', stay: '/stays', activity: '/adventures', good: '/shop' };
+export function liveTitle(db: DB, a: Attachment): string {
+  const item =
+    a.type === 'post' ? db.posts.find(x => x.id === a.id)?.title :
+    a.type === 'event' ? db.events.find(x => x.id === a.id)?.title :
+    a.type === 'stay' ? db.stays.find(x => x.id === a.id)?.name :
+    a.type === 'activity' ? db.activities.find(x => x.id === a.id)?.title :
+    db.goods.find(x => x.id === a.id)?.name;
+  return item ?? a.title;
+}
 export const attachmentHref = (a: Attachment) => a.type === 'stay' ? `/stays/${a.id}` : `${PATHS[a.type]}#${a.id}`;
 
 export function ShareSheet({ item, open, onClose }: { item: Attachment | null; open: boolean; onClose: () => void }) {

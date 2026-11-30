@@ -13,7 +13,7 @@ import Shop from './pages/Shop';
 import Inbox, { Chat } from './pages/Inbox';
 import History from './pages/History';
 import Settings from './pages/Settings';
-import BusinessHome, { BusinessNew, BusinessOrders } from './pages/Business';
+import BusinessHome, { BusinessEdit, BusinessNew, BusinessOrders } from './pages/Business';
 import AdminConsole, { AdminModerate, AdminOrders } from './pages/Admin';
 import { Empty } from './components/ui';
 
@@ -47,6 +47,7 @@ export default function App() {
           <Route path="business" element={<BusinessHome />} />
           <Route path="business/new" element={<BusinessNew />} />
           <Route path="business/new/:kind" element={<BusinessNew />} />
+          <Route path="business/edit/:kind/:id" element={<BusinessEdit />} />
           <Route path="business/orders" element={<BusinessOrders />} />
           <Route path="admin" element={<AdminConsole />} />
           <Route path="admin/orders" element={<AdminOrders />} />

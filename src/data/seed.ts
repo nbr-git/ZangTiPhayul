@@ -59,7 +59,7 @@ export function buildSeed(): DB {
     { id: 'o7', userId: 'u-rohan', type: 'taxi', refId: 't3', sellerId: 'b-jagdish', title: 'Taxi · Karcham → Chitkul', detail: 'Jagdish Negi · Innova', serviceDate: at(-10), qty: 1, amount: 2900, status: 'completed', priority: 'low', at: at(-12) },
   ];
 
-  return {
+  const db: DB = {
     version: 1,
     users,
     places: [
@@ -140,4 +140,8 @@ export function buildSeed(): DB {
       { id: 'm4', fromId: 'b-tashi', toId: 'u-rohan', kind: 'text', text: 'Yes, 7 am from Peo bus stand. Carry warm clothes.', at: at(-1, 10) },
     ],
   };
+  for (const e of db.events) for (const userId of e.attendees) {
+    db.orders.push({ id: `o-${e.id}-${userId}`, userId, type: 'event', refId: e.id, sellerId: e.ownerId, title: e.title, detail: `${e.village} · ${e.kind}`, serviceDate: e.date, qty: 1, amount: e.price, status: 'placed', priority: 'normal', at: at(-3) });
+  }
+  return db;
 }

@@ -31,6 +31,8 @@ const paths: Record<string, string> = {
   users: 'M9 11a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 11a3 3 0 100-6M22 20a6 6 0 00-5-6',
   flag: 'M5 21V4h11l-2 4 2 4H5',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   swap: 'M7 4l-4 4 4 4M3 8h14M17 12l4 4-4 4M21 16H7',
 };
 

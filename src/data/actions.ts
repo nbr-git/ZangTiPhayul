@@ -86,6 +86,71 @@ export function markRead(otherId: string) {
   if (unread) mutate(d => { d.messages.forEach(m => { if (m.fromId === otherId && m.toId === me()) m.read = true; }); });
 }
 
+// ---- editing own listings ----
+type Owned = { id: string; ownerId?: string; authorId?: string; takenDown?: boolean };
+function editOwned<T extends Owned>(d: DB, items: T[], id: string, patch: Partial<T>): T | null {
+  const item = items.find(x => x.id === id);
+  const user = d.users.find(u => u.id === me());
+  if (!item || !user) return null;
+  if ((item.ownerId ?? item.authorId) !== user.id && user.role !== 'admin') return null;
+  const { id: _id, ownerId: _o, authorId: _a, takenDown: _t, ...safe } = patch as Owned;
+  Object.assign(item, safe);
+  return item;
+}
+function syncOrders(d: DB, type: OrderType, refId: string, title: string, serviceDate?: number) {
+  for (const o of d.orders) {
+    if (o.type !== type || o.refId !== refId || o.status === 'cancelled') continue;
+    o.title = title;
+    if (serviceDate !== undefined && o.status !== 'completed') o.serviceDate = serviceDate;
+  }
+}
+
+export function updateGood(id: string, patch: Partial<Good>) {
+  let ok = false;
+  mutate(d => { const g = editOwned(d, d.goods, id, patch); if (g) { ok = true; syncOrders(d, 'goods', id, g.name); } });
+  return ok;
+}
+export function updatePost(id: string, patch: Partial<Post>) {
+  let ok = false;
+  mutate(d => { ok = !!editOwned(d, d.posts, id, patch); });
+  return ok;
+}
+export function updateStay(id: string, patch: Partial<Stay>) {
+  let ok = false;
+  mutate(d => { const s = editOwned(d, d.stays, id, patch); if (s) { ok = true; syncOrders(d, 'stay', id, s.name); } });
+  return ok;
+}
+export function updateTaxi(id: string, patch: Partial<Taxi>) {
+  let ok = false;
+  mutate(d => { ok = !!editOwned(d, d.taxis, id, patch); });
+  return ok;
+}
+export function updateGuide(id: string, patch: Partial<Guide>) {
+  let ok = false;
+  mutate(d => { ok = !!editOwned(d, d.guides, id, patch); });
+  return ok;
+}
+export function updateActivity(id: string, patch: Partial<Activity>) {
+  let ok = false;
+  mutate(d => {
+    const a = editOwned(d, d.activities, id, patch);
+    if (a) { ok = true; a.slots = Math.max(a.slots, a.booked); syncOrders(d, 'activity', id, a.title, a.nextDate); }
+  });
+  return ok;
+}
+export function updateEvent(id: string, patch: Partial<EventItem>) {
+  let ok = false;
+  mutate(d => {
+    const e = editOwned(d, d.events, id, patch);
+    if (e) {
+      ok = true;
+      for (const o of d.orders) if (o.type === 'event' && o.refId === id && o.status !== 'cancelled') o.detail = `${e.village} · ${e.kind}`;
+      syncOrders(d, 'event', id, e.title, e.date);
+    }
+  });
+  return ok;
+}
+
 // ---- moderation / admin ----
 type Moderatable = 'posts' | 'events' | 'stays' | 'taxis' | 'guides' | 'activities' | 'goods';
 export function setTakenDown(col: Moderatable, id: string, down: boolean) {
