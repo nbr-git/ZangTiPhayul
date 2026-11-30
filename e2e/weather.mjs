@@ -23,7 +23,7 @@ const go = async (path) => { await page.goto(BASE + path); await page.waitForLoa
 const cm = s => (s.includes('No snow') ? 0 : parseFloat(s));
 
 await go('/');
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 let featured = [];
 let ranked = [];
 

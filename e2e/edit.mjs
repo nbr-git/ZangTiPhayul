@@ -21,9 +21,9 @@ const shot = (n, full = false) => page.screenshot({ path: `${OUT}/${n}.png`, ful
 const see = async (text, scope = page) => { await scope.getByText(text, { exact: false }).first().waitFor({ timeout: 5000 }); };
 const notSee = async (text) => { if (await page.getByText(text, { exact: false }).count()) throw new Error(`should not show "${text}"`); };
 const go = async (path) => { await page.goto(BASE + path); await page.waitForLoadState('networkidle'); };
-const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('zangti.db.v1')));
+const db = () => page.evaluate(() => fetch('/api/db').then(r => r.json()).then(j => j.db));
 async function loginAs(u, p = 'demo123') {
-  await page.evaluate(() => localStorage.removeItem('zangti.session.v1'));
+  await page.evaluate(async () => { await fetch('/api/auth/logout', { method: 'POST' }); localStorage.removeItem('zangti.view.v2'); });
   await go('/login');
   await page.getByLabel('Username').fill(u);
   await page.getByLabel('Password').fill(p);
@@ -44,7 +44,7 @@ async function assertSameRecord(col, id, field, value, before) {
 }
 
 await go('/');
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 await go('/');
 const start = await db();
 const count = c => start[c].length;

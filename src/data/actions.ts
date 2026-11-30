@@ -1,5 +1,4 @@
-import { getDB, getSession, mutate, passwordsReady, setSession, uid } from './store';
-import { hashPassword, verifyPassword } from './password';
+import { api, getDB, getSession, mutate, reloadAs, saved, setSession, uid } from './store';
 import type {
   Activity, Attachment, DB, EventItem, Good, Guide, Order, OrderType, Post, Priority, Role, Stay, Taxi, User, View,
 } from './types';
@@ -10,31 +9,32 @@ export const allowedViews = (role: Role): View[] =>
 const me = () => getSession()?.userId ?? '';
 
 export async function login(username: string, password: string): Promise<User | string> {
-  await passwordsReady();
-  const user = getDB().users.find(u => u.username.toLowerCase() === username.trim().toLowerCase());
-  if (!user || !(await verifyPassword(password, user.passwordHash))) return 'Username or password is incorrect.';
-  setSession({ userId: user.id, view: user.role });
-  return user;
+  try {
+    const { user } = await api<{ user: User }>('/api/auth/login', { method: 'POST', json: { username, password } });
+    localStorage.removeItem('zangti.view.v2');
+    await reloadAs();
+    setSession({ userId: user.id, view: user.role });
+    return getDB().users.find(u => u.id === user.id) ?? user;
+  } catch (e) { return (e as Error).message; }
 }
 
 export async function signup(data: { username: string; password: string; name: string; email: string; phone: string; role: 'business' | 'user'; village?: string }): Promise<User | string> {
-  const taken = () => getDB().users.some(u => u.username.toLowerCase() === data.username.trim().toLowerCase());
   if (data.username.trim().length < 3) return 'Username needs at least 3 characters.';
   if (data.password.length < 4) return 'Password needs at least 4 characters.';
-  if (taken()) return 'That username is taken.';
-  const passwordHash = await hashPassword(data.password);
-  if (taken()) return 'That username is taken.';
-  const user: User = {
-    id: uid(data.role === 'business' ? 'b' : 'u'), username: data.username.trim(), passwordHash,
-    role: data.role, name: data.name.trim() || data.username.trim(), email: data.email.trim(), phone: data.phone.trim(),
-    village: data.village, friends: [], createdAt: Date.now(),
-  };
-  mutate(d => { d.users.push(user); });
-  setSession({ userId: user.id, view: user.role });
-  return user;
+  try {
+    const { user } = await api<{ user: User }>('/api/auth/signup', { method: 'POST', json: data });
+    await reloadAs();
+    setSession({ userId: user.id, view: user.role });
+    return user;
+  } catch (e) { return (e as Error).message; }
 }
 
-export function logout() { setSession(null); }
+export async function logout() {
+  setSession(null);
+  await saved();
+  await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  await reloadAs();
+}
 
 export function switchView(view: View) {
   const s = getSession();
@@ -44,14 +44,8 @@ export function switchView(view: View) {
 }
 
 export async function changePassword(current: string, next: string): Promise<string | null> {
-  const id = me();
-  const user = getDB().users.find(u => u.id === id);
-  if (!user) return 'Log in first.';
-  if (!(await verifyPassword(current, user.passwordHash))) return 'Current password is wrong.';
-  if (next.length < 4) return 'Password needs at least 4 characters.';
-  const passwordHash = await hashPassword(next);
-  mutate(d => { d.users.find(u => u.id === id)!.passwordHash = passwordHash; });
-  return null;
+  try { await api('/api/auth/password', { method: 'POST', json: { current, next } }); return null; }
+  catch (e) { return (e as Error).message; }
 }
 
 export function updateProfile(patch: Partial<Pick<User, 'username' | 'email' | 'phone' | 'avatar' | 'name' | 'village' | 'bio'>>): string | null {

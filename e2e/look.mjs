@@ -50,11 +50,11 @@ const shiftOf = loc => loc.evaluate(e => { const t = getComputedStyle(e).transfo
 
 // ---------- phone ----------
 let ctx = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await go('/'); await page.evaluate(() => localStorage.clear());
+await go('/'); await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 
 for (const [path, name, as] of [['/', 'public home', null], ['/', 'signed-in home', 'ankita'], ['/explore', 'explore', 'ankita'], ['/weather', 'weather', 'ankita'], ['/weather/Atlantis', 'empty state', 'ankita']]) {
   await step(`phone: five-colour lungta visible on ${name} and never block taps`, async () => {
-    if (as && !(await page.evaluate(() => localStorage.getItem('zangti.session.v1')))) await login(as, 'demo123');
+    if (as && !(await page.evaluate(() => fetch('/api/db').then(r => r.json()).then(j => j.me)))) await login(as, 'demo123');
     await go(path);
     const l = await lungtaOnScreen();
     expect(l.flags >= 15, `only ${l.flags} flags visible`);

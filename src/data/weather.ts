@@ -56,6 +56,14 @@ export function forecastFor(village: string, now = Date.now()): VillageForecast 
     const sky = snowCm >= 4 ? 'snow' : snowCm > 0 ? 'flurries' : chance > 35 ? 'cloudy' : 'clear';
     days.push({ date, snowCm, chance, min, max, sky });
   }
+  return summarize(village, days);
+}
+
+export type ForecastSource = 'open-meteo' | 'model';
+
+/** Totals, outlook and road advice for seven days of snow, from either the live forecast or the model. */
+export function summarize(village: string, days: DayForecast[]): VillageForecast {
+  const v = VILLAGES[village];
   const totalCm = Math.round(days.reduce((a, d) => a + d.snowCm, 0) * 10) / 10;
   const peakChance = Math.max(...days.map(d => d.chance));
   const best = days.reduce((a, d) => (d.snowCm > a.snowCm ? d : a), days[0]);
@@ -73,9 +81,23 @@ export function forecastFor(village: string, now = Date.now()): VillageForecast 
   return { village, altitude: v.alt, days, totalCm, peakChance, outlook, road };
 }
 
+export const rankForecasts = (list: VillageForecast[]) =>
+  [...list].sort((a, b) => b.totalCm - a.totalCm || b.peakChance - a.peakChance || b.altitude - a.altitude);
+
+/** Open-Meteo daily fields to our day shape (snowfall_sum is already in cm). */
+export function daysFromOpenMeteo(daily: { time: string[]; snowfall_sum: (number | null)[]; precipitation_probability_max: (number | null)[]; temperature_2m_min: (number | null)[]; temperature_2m_max: (number | null)[]; weather_code: (number | null)[] }): DayForecast[] {
+  return daily.time.slice(0, 7).map((t, i) => {
+    const snowCm = Math.round((daily.snowfall_sum[i] ?? 0) * 10) / 10;
+    const chance = Math.round(daily.precipitation_probability_max[i] ?? 0);
+    const code = daily.weather_code[i] ?? 0;
+    const sky: DayForecast['sky'] = snowCm >= 4 || [73, 75, 86].includes(code) ? 'snow' : snowCm > 0 || [71, 77, 85].includes(code) ? 'flurries' : code >= 2 ? 'cloudy' : 'clear';
+    const [y, m, d] = t.split('-').map(Number);
+    return { date: new Date(y, m - 1, d).getTime(), snowCm, chance, min: Math.round(daily.temperature_2m_min[i] ?? 0), max: Math.round(daily.temperature_2m_max[i] ?? 0), sky };
+  });
+}
+
 export function rankedForecasts(now = Date.now()): VillageForecast[] {
-  return Object.keys(VILLAGES).map(v => forecastFor(v, now))
-    .sort((a, b) => b.totalCm - a.totalCm || b.peakChance - a.peakChance || b.altitude - a.altitude);
+  return rankForecasts(Object.keys(VILLAGES).map(v => forecastFor(v, now)));
 }
 
 export interface GuideItem { name: string; expect: string }

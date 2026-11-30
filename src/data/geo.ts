@@ -20,12 +20,4 @@ export const VILLAGES: Record<string, { lat: number; lng: number; alt: number; n
 
 export const VILLAGE_NAMES = Object.keys(VILLAGES);
 
-export function roadKm(a: string, b: string): number {
-  const A = VILLAGES[a], B = VILLAGES[b];
-  if (!A || !B) return 0;
-  const R = 6371, toR = Math.PI / 180;
-  const dLat = (B.lat - A.lat) * toR, dLng = (B.lng - A.lng) * toR;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(A.lat * toR) * Math.cos(B.lat * toR) * Math.sin(dLng / 2) ** 2;
-  const km = 2 * R * Math.asin(Math.sqrt(h));
-  return Math.max(1, Math.round(km * 1.6));
-}
+export { graphKm as roadKm } from './roads';

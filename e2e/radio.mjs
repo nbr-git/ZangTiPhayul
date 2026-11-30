@@ -27,11 +27,11 @@ const wait = ms => page.waitForTimeout(ms);
 const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 await go('/');
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 await go('/');
 
 await step('public home (no login) shows the radio card; no player until started', async () => {
-  expect(!(await page.evaluate(() => localStorage.getItem('zangti.session.v1'))), 'unexpected session');
+  expect(!(await page.evaluate(() => fetch('/api/db').then(r => r.json()).then(j => j.me))), 'unexpected session');
   await page.locator('.radio-card').waitFor();
   expect(await page.locator('.mini-player').count() === 0, 'player shown before start');
   expect((await probe()).status === 'idle', 'radio not idle');

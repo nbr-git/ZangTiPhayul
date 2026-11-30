@@ -55,6 +55,8 @@ export interface Stay {
   rating: number;
   phone: string;
   takenDown?: boolean;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export interface Taxi {
@@ -71,6 +73,8 @@ export interface Taxi {
   languages: string[];
   rating: number;
   takenDown?: boolean;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export interface Ride {
@@ -98,6 +102,8 @@ export interface Guide {
   phone: string;
   bio: string;
   takenDown?: boolean;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export type ActivityType = 'trek' | 'climb' | 'rafting' | 'cycling' | 'camping' | 'snow' | 'culture';
@@ -119,6 +125,8 @@ export interface Activity {
   description: string;
   scene: Scene;
   takenDown?: boolean;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export interface EventItem {
@@ -134,6 +142,8 @@ export interface EventItem {
   capacity?: number;
   price: number;
   takenDown?: boolean;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export interface Good {
@@ -147,6 +157,8 @@ export interface Good {
   scene: Scene;
   pattern: number;
   takenDown?: boolean;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export type OrderType = 'stay' | 'activity' | 'goods' | 'ride' | 'taxi' | 'event';
@@ -167,6 +179,8 @@ export interface Order {
   status: 'placed' | 'confirmed' | 'completed' | 'cancelled';
   priority: Priority;
   at: number;
+  /** Set only by the server after a successful checkout. */
+  payment?: { status: 'paid'; id: string; provider: 'test' | 'stripe'; last4?: string; ref?: string; at: number };
 }
 
 export interface Attachment { type: 'post' | 'event' | 'stay' | 'activity' | 'good'; id: string; title: string }
@@ -189,6 +203,8 @@ export interface Place {
   altitude: number;
   blurb: string;
   scene: Scene;
+  /** Uploaded photo URLs (first is the cover); generated art is shown when empty. */
+  photos?: string[];
 }
 
 export interface DB {

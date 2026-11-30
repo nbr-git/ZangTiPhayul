@@ -20,10 +20,10 @@ async function step(name, fn) {
 const shot = (n, full = false) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: full });
 const see = async (text) => { await page.getByText(text, { exact: false }).first().waitFor({ timeout: 5000 }); };
 const go = async (path) => { await page.goto(BASE + path); await page.waitForLoadState('networkidle'); };
-const logout = async () => { await page.evaluate(() => localStorage.removeItem('zangti.session.v1')); };
+const logout = async () => { await page.evaluate(async () => { await fetch('/api/auth/logout', { method: 'POST' }); localStorage.removeItem('zangti.view.v2'); }); };
 
 await go('/');
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 
 await step('public homepage without login', async () => {
   await go('/');

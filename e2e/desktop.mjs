@@ -23,7 +23,7 @@ const box = async (sel) => { const b = await page.locator(sel).first().boundingB
 const sameRow = (a, b) => Math.abs(a.y - b.y) < 4;
 function expect(cond, msg) { if (!cond) throw new Error(msg); }
 async function loginAs(u, p = 'demo123') {
-  await page.evaluate(() => localStorage.removeItem('zangti.session.v1'));
+  await page.evaluate(async () => { await fetch('/api/auth/logout', { method: 'POST' }); localStorage.removeItem('zangti.view.v2'); });
   await go('/login');
   await page.getByLabel('Username').fill(u);
   await page.getByLabel('Password').fill(p);
@@ -32,7 +32,7 @@ async function loginAs(u, p = 'demo123') {
 }
 
 await go('/');
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 
 await step('desktop shell: sidebar shown, bottom nav hidden, page wider than phone', async () => {
   await go('/');
