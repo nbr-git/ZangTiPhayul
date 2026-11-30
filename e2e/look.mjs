@@ -89,7 +89,7 @@ await step('phone: pressing a button gives press-in feedback, and the tap still 
   expect(Math.abs(released - 1) < 0.001, 'button did not spring back: ' + released);
   expect(await btn.evaluate(e => e.classList.contains('active') || e.getAttribute('aria-pressed') === 'true' || e.matches('.on, .selected, [aria-checked="true"]')), 'tap on chip did not register');
   const dur = await btn.evaluate(e => getComputedStyle(e).transitionDuration.split(',').map(parseFloat));
-  expect(Math.max(...dur) >= 0.15 && Math.max(...dur) <= 0.25, 'transition not 150–250ms: ' + dur);
+  expect(Math.max(...dur) >= 0.1 && Math.max(...dur) <= 0.2, 'transition not 100–200ms: ' + dur);
 });
 
 await step('phone: pressing a card gives press-in feedback, and the tap still opens it', async () => {

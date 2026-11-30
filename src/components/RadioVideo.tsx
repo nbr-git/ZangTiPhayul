@@ -37,7 +37,7 @@ export default function RadioVideo({ piece, playing }: { piece: number; playing:
     let w = 0, h = 0, raf = 0, frames = 0, t = 0, last = performance.now(), lvl = 0, fade = 1, shown = live.current.piece;
 
     const size = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1);
+      const dpr = Math.min(1.5, devicePixelRatio || 1);
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -45,7 +45,7 @@ export default function RadioVideo({ piece, playing }: { piece: number; playing:
 
     const layer = (base: number, amp: number, seed: number, offset: number, color: string, snow?: { col: string; line: number }) => {
       g.beginPath(); g.moveTo(0, h);
-      for (let x = 0; x <= w + 4; x += 4) g.lineTo(x, h * (base - amp * ridge((x / w) * 0.6 + offset, seed)));
+      for (let x = 0; x <= w + 6; x += 6) g.lineTo(x, h * (base - amp * ridge((x / w) * 0.6 + offset, seed)));
       g.lineTo(w, h); g.closePath();
       g.fillStyle = color; g.fill();
       if (snow) {
@@ -135,15 +135,18 @@ export default function RadioVideo({ piece, playing }: { piece: number; playing:
       if (frames % 15 === 0) canvas.dataset.frames = String(frames);
     };
 
+    // a full-scene repaint each frame: 30fps keeps the motion smooth at half the main-thread cost
+    const STEP = 1000 / 30 - 2;
     const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - last < STEP) return;
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
       const { piece: p, playing } = live.current;
       t += dt * (playing ? 1 : 0.25);
       lvl += ((playing ? level() : 0) - lvl) * 0.2;
       if (p !== shown) { shown = p; fade = 0; }
-      fade = Math.min(1, fade + dt * 2);
+      fade = Math.min(1, fade + dt * 3.5);
       draw();
-      raf = requestAnimationFrame(loop);
     };
 
     size();

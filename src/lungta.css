@@ -3,7 +3,7 @@
 .lungta svg { display: block; }
 .lungta-flag { transform-box: fill-box; transform-origin: 50% 0; }
 .lungta .lungta-flag, .hero-frame .lungta-flag, .wx-hero .lungta-flag, .temple-scene .lungta-flag, .stage-visual .lungta-flag, .auth-art .lungta-flag {
-  animation: lungta-sway 3.4s ease-in-out infinite;
+  animation: lungta-sway 2.6s ease-in-out infinite;
 }
 @keyframes lungta-sway { 0%, 100% { transform: rotate(-6deg) skewY(-2deg); } 50% { transform: rotate(7deg) skewY(2deg); } }
 

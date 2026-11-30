@@ -6,21 +6,21 @@
 .list-card, .place, .cat-card, .cat-wide, .cat-pill, .mini-card, .peak-card, .snow-card, .event-row, .event-card, .order, .admin-order, .activity, .good, .driver, .room,
 .config-card, .dash-card, .kind-card, .view-option, .next-up, .wx-row, .post, .radio-card, .rotation li, .mini-list li, .thread-list a, .menu-list a, .menu-list button,
 .nav-item, .nav-icon, .side-item, .side-account, .mini-info {
-  transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), background-color 180ms ease, border-color 180ms ease, color 180ms ease, filter 180ms ease;
+  transition: transform 140ms var(--ease), box-shadow 140ms var(--ease), background-color 120ms ease, border-color 120ms ease, color 120ms ease, filter 120ms ease;
 }
 
 /* press-in, for touch and mouse alike */
 .btn:active:not(:disabled), .chip:active, .chip-link:active, .icon-btn:active, .view-pill:active, .add-btn:active, .edit-btn:active, .prio-btn:active,
-.date-chip:active, .video-toggle:active, .radio-btn:active, .avatar-btn:active, .link-btn:active { transform: scale(.95); transition-duration: 90ms; }
-.radio-play:active, .radio-next:active { transform: scale(.92); transition-duration: 90ms; }
+.date-chip:active, .video-toggle:active, .radio-btn:active, .avatar-btn:active, .link-btn:active { transform: scale(.95); transition-duration: 60ms; }
+.radio-play:active, .radio-next:active { transform: scale(.92); transition-duration: 60ms; }
 .list-card:active, .place:active, .cat-card:active, .cat-wide:active, .mini-card:active, .peak-card:active, .snow-card:active, .event-row:active, .event-card:active,
 .order:active, .admin-order:active, .activity:active, .good:active, .driver:active, .room:active, .config-card:active, .dash-card:active, .kind-card:active,
 .view-option:active, .next-up:active, .wx-row:active, .radio-card:active, .rotation li:active, .mini-list li:active, .thread-list a:active, .menu-list a:active, .menu-list button:active {
-  transform: scale(.975); box-shadow: 0 1px 3px rgba(34,27,22,.12); transition-duration: 90ms;
+  transform: scale(.975); box-shadow: 0 1px 3px rgba(34,27,22,.12); transition-duration: 60ms;
 }
-.cat-pill:active { transform: scale(.94); transition-duration: 90ms; }
-.nav-item:active .nav-icon { transform: scale(.86); background: rgba(201,162,74,.25); transition-duration: 90ms; }
-.side-item:active { transform: scale(.97); transition-duration: 90ms; }
+.cat-pill:active { transform: scale(.94); transition-duration: 60ms; }
+.nav-item:active .nav-icon { transform: scale(.86); background: rgba(201,162,74,.25); transition-duration: 60ms; }
+.side-item:active { transform: scale(.97); transition-duration: 60ms; }
 
 /* hover lift, only where a real pointer can hover (so taps on phones don't leave cards stuck "lifted") */
 @media (hover: hover) and (pointer: fine) {

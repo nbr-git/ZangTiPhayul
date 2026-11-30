@@ -12,7 +12,7 @@
   .lungta .lungta-flag, .hero-frame .lungta-flag, .wx-hero .lungta-flag, .temple-scene .lungta-flag, .auth-art .lungta-flag { animation: none; }
   .lungta { animation: none; }
   .hero-art, .auth-art > svg { animation: none; }
-  .route-view { animation: route-fade 160ms ease-out backwards; }
+  .route-view { animation: route-fade 120ms ease-out backwards; }
   .ripple { display: none; }
 
   /* place cards: the photo action becomes a compact icon button instead of a text pill over the art */

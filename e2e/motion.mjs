@@ -38,9 +38,11 @@ for (const reduce of [false, true]) {
     await step('page transition on route change', async () => {
       await page.getByRole('link', { name: /Hotels & Homestays/ }).first().click();
       await page.waitForURL(/\/stays$/);
-      await page.waitForFunction(() => document.querySelectorAll('.route-view').length === 1 && document.querySelector('.route-view')?.isConnected);
-      await page.waitForTimeout(30);
-      const name = await anim('.route-view');
+      const name = await (await page.waitForFunction(() => {
+        const v = document.querySelectorAll('.route-view');
+        const n = v.length === 1 ? getComputedStyle(v[0]).animationName : '';
+        return n || false;
+      })).jsonValue();
       if (reduce) expect(name === 'none', 'route animation runs under reduced motion: ' + name);
       else if (label === 'phone') expect(name === 'route-fade', 'phone should use the short fade: ' + name);
       else expect(name === 'route-in', 'no route animation: ' + name);

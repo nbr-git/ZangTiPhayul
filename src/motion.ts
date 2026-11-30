@@ -11,15 +11,19 @@ const RIPPLE = '.btn, .cat-card, .cat-wide, .cat-pill, .radio-play, .radio-next,
 const FLAG_COLOURS = ['#2f5fa8', '#f4efe3', '#b3261e', '#2f7d4a', '#e0b13a'];
 
 let tilted: HTMLElement | null = null;
+let pending: PointerEvent | null = null, frame = 0;
 function untilt() {
+  pending = null;
   if (!tilted) return;
   tilted.style.removeProperty('--rx'); tilted.style.removeProperty('--ry'); tilted.style.removeProperty('--gx'); tilted.style.removeProperty('--gy');
   tilted.classList.remove('tilting');
   tilted = null;
 }
 
-document.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || reducedMotion() || phone.matches) return untilt();
+function applyTilt() {
+  frame = 0;
+  const e = pending; pending = null;
+  if (!e) return;
   const el = (e.target as Element).closest<HTMLElement>(TILT);
   if (el !== tilted) untilt();
   if (!el) return;
@@ -32,6 +36,12 @@ document.addEventListener('pointermove', e => {
   el.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%');
   el.classList.add('tilting');
   tilted = el;
+}
+// Pointer moves can fire several times per frame; measure and write styles at most once per frame.
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || reducedMotion() || phone.matches) return untilt();
+  pending = e;
+  if (!frame) frame = requestAnimationFrame(applyTilt);
 }, { passive: true });
 document.addEventListener('pointerleave', untilt);
 
@@ -48,7 +58,7 @@ document.addEventListener('pointerdown', e => {
   if (getComputedStyle(el).position === 'static') el.classList.add('ripple-host');
   el.appendChild(dot);
   dot.addEventListener('animationend', () => dot.remove());
-  setTimeout(() => dot.remove(), 900);
+  setTimeout(() => dot.remove(), 600);
 }, { passive: true });
 
 /** A short burst of prayer-flag confetti from an element (or the screen centre). Purely decorative; it never blocks taps. */
@@ -63,11 +73,11 @@ export function celebrate(from?: Element | null) {
   for (let i = 0; i < 18; i++) {
     const f = document.createElement('i');
     const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.3, d = 70 + Math.random() * 70;
-    f.style.cssText = `left:${cx}px;top:${cy}px;background:${FLAG_COLOURS[i % 5]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 40}px;--rot:${Math.random() * 540 - 270}deg;animation-delay:${Math.random() * 60}ms`;
+    f.style.cssText = `left:${cx}px;top:${cy}px;background:${FLAG_COLOURS[i % 5]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 40}px;--rot:${Math.random() * 540 - 270}deg;animation-delay:${Math.random() * 40}ms`;
     layer.appendChild(f);
   }
   document.body.appendChild(layer);
-  setTimeout(() => layer.remove(), 1100);
+  setTimeout(() => layer.remove(), 800);
 }
 
 /**
@@ -79,5 +89,5 @@ export function pulse(el: Element | null | undefined) {
   el.removeAttribute('data-pulse');
   void (el as HTMLElement).offsetWidth;
   el.setAttribute('data-pulse', '');
-  setTimeout(() => el.removeAttribute('data-pulse'), 800);
+  setTimeout(() => el.removeAttribute('data-pulse'), 500);
 }

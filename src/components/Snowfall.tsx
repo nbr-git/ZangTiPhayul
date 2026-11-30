@@ -22,6 +22,13 @@ export default function Snowfall() {
     const canvas = ref.current!;
     const g = canvas.getContext('2d')!;
     let w = 0, h = 0, dpr = 1, raf = 0, last = performance.now(), frames = 0;
+    // one pre-rendered flake (soft rim + pale core), stamped with drawImage instead of two path fills per flake per frame
+    const sprite = document.createElement('canvas');
+    const SPRITE = 32;
+    sprite.width = sprite.height = SPRITE;
+    const sg = sprite.getContext('2d')!;
+    sg.fillStyle = 'rgba(70,95,120,.18)'; sg.beginPath(); sg.arc(SPRITE / 2, SPRITE / 2, SPRITE / 2, 0, Math.PI * 2); sg.fill();
+    sg.fillStyle = 'rgb(246,250,255)'; sg.beginPath(); sg.arc(SPRITE / 2, SPRITE / 2, SPRITE / 2 - 4, 0, Math.PI * 2); sg.fill();
     type Flake = { x: number; y: number; r: number; vy: number; drift: number; phase: number; a: number };
     let flakes: Flake[] = [];
     const make = (y?: number): Flake => ({
@@ -39,8 +46,12 @@ export default function Snowfall() {
       flakes.length = target;
       canvas.dataset.flakes = String(target);
     };
+    // slow flakes look the same at ~30fps, and it halves the canvas work on the main thread
+    const STEP = 1000 / 30 - 2;
     const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      raf = requestAnimationFrame(draw);
+      if (now - last < STEP) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       g.clearRect(0, 0, w, h);
       for (const f of flakes) {
@@ -49,11 +60,12 @@ export default function Snowfall() {
         const x = f.x + Math.sin(f.phase) * f.drift;
         if (f.y - f.r > h) Object.assign(f, make(-4));
         // pale blue-white with a faint rim, so flakes read on the cream background and on dark headers alike
-        g.beginPath(); g.arc(x, f.y, f.r + 0.6, 0, Math.PI * 2); g.fillStyle = `rgba(70,95,120,${f.a * 0.18})`; g.fill();
-        g.beginPath(); g.arc(x, f.y, f.r, 0, Math.PI * 2); g.fillStyle = `rgba(246,250,255,${f.a})`; g.fill();
+        const d = (f.r + 0.6) * 2;
+        g.globalAlpha = f.a;
+        g.drawImage(sprite, x - d / 2, f.y - d / 2, d, d);
       }
-      canvas.dataset.frames = String(++frames);
-      raf = requestAnimationFrame(draw);
+      g.globalAlpha = 1;
+      if (++frames % 10 === 0) canvas.dataset.frames = String(frames);
     };
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(draw); } };
     size();

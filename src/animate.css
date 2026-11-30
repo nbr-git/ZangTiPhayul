@@ -1,17 +1,17 @@
 /* Page transitions, ambient mountain/lungta motion, tile tilt, ripples and success feedback.
    Only opacity and transform animate, nothing changes layout, and every effect is switched off under prefers-reduced-motion. */
 
-/* Route change: a short fade-and-rise. fill-mode backwards leaves no transform behind, so fixed sheets inside pages keep working. */
-.route-view { animation: route-in 280ms var(--ease) backwards; }
-@keyframes route-in { from { opacity: 0; transform: translateY(10px); } }
+/* Route change: a quick fade-and-rise. fill-mode backwards leaves no transform behind, so fixed sheets inside pages keep working. */
+.route-view { animation: route-in 180ms var(--ease) backwards; }
+@keyframes route-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* Mountains breathe very slowly behind the hero and auth screens. */
 .hero-frame, .auth-art, .stage-visual { overflow: hidden; }
-.hero-art, .auth-art > svg, .stage-visual > svg { animation: mountain-drift 38s ease-in-out infinite alternate; transform-origin: 50% 70%; will-change: transform; }
+.hero-art, .auth-art > svg, .stage-visual > svg { animation: mountain-drift 26s ease-in-out infinite alternate; transform-origin: 50% 70%; will-change: transform; }
 @keyframes mountain-drift { from { transform: scale(1.02) translate3d(-0.6%, 0, 0); } to { transform: scale(1.07) translate3d(0.8%, -0.6%, 0); } }
 
 /* Lungta gusts: an occasional stronger flutter on top of the existing sway. */
-.lungta { animation: lungta-gust 11s ease-in-out infinite; transform-origin: 0 0; }
+.lungta { animation: lungta-gust 7s ease-in-out infinite; transform-origin: 0 0; }
 @keyframes lungta-gust { 0%, 78%, 100% { transform: none; } 84% { transform: skewX(-4deg) translateY(1px); } 90% { transform: skewX(3deg); } }
 
 /* Category tiles: 3D tilt that follows the mouse, a moving sheen and a lifting icon. */
@@ -19,10 +19,10 @@
 .cat-card.tilting, .cat-wide.tilting, .tilt.tilting { transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-3px); box-shadow: var(--lift-shadow); }
 .cat-pill.tilting { transform: perspective(400px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-3px); }
 .cat-card, .cat-wide { position: relative; overflow: hidden; }
-.cat-card::after, .cat-wide::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 200ms ease;
+.cat-card::after, .cat-wide::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 140ms ease;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,246,220,.35), transparent 55%); }
 .cat-card.tilting::after, .cat-wide.tilting::after { opacity: 1; }
-.cat-card .cat-label svg, .cat-wide .cat-wide-copy svg, .cat-pill > svg { transition: transform 220ms var(--ease); }
+.cat-card .cat-label svg, .cat-wide .cat-wide-copy svg, .cat-pill > svg { transition: transform 150ms var(--ease); }
 @media (hover: hover) and (pointer: fine) {
   .cat-card:hover .cat-label svg, .cat-wide:hover .cat-wide-copy svg { transform: translateY(-2px) scale(1.12) rotate(-6deg); }
   .cat-pill:hover > svg { transform: translateY(-2px) scale(1.06); }
@@ -31,12 +31,12 @@
 /* Press ripple (pointer-events none, so it can never swallow a tap). */
 .ripple-host { position: relative; }
 .btn, .radio-play, .radio-next, .post-actions button { position: relative; overflow: hidden; }
-.ripple { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: ripple 620ms ease-out forwards; z-index: 0; }
+.ripple { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: ripple 400ms ease-out forwards; z-index: 0; }
 @keyframes ripple { to { transform: scale(1); opacity: 0; } }
 
 /* Prayer-flag burst on a successful booking or payment. */
 .burst { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
-.burst i { position: absolute; width: 12px; height: 8px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,.2); animation: flag-fly 950ms cubic-bezier(.15,.7,.3,1) forwards; }
+.burst i { position: absolute; width: 12px; height: 8px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,.2); animation: flag-fly 680ms cubic-bezier(.15,.7,.3,1) forwards; }
 @keyframes flag-fly {
   0% { transform: translate(-50%, -50%) scale(.4); opacity: 1; }
   70% { opacity: 1; }
@@ -44,19 +44,19 @@
 }
 
 /* Like: heart pops, then a small +1 floats up. */
-.post-actions button[data-pulse] svg { animation: heart-pop 420ms var(--ease); }
+.post-actions button[data-pulse] svg { animation: heart-pop 280ms var(--ease); }
 @keyframes heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
-.post-actions button.liked[data-pulse]::before { content: '+1'; position: absolute; left: 50%; top: -2px; font-size: .75rem; font-weight: 800; color: #b3261e; pointer-events: none; animation: float-up 700ms ease-out forwards; }
+.post-actions button.liked[data-pulse]::before { content: '+1'; position: absolute; left: 50%; top: -2px; font-size: .75rem; font-weight: 800; color: #b3261e; pointer-events: none; animation: float-up 480ms ease-out forwards; }
 @keyframes float-up { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -22px); opacity: 0; } }
 
 /* Radio controls: a ring on play/pause, the next icon slides through. */
-.radio-play[data-pulse]::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid var(--brass); pointer-events: none; animation: ring-out 600ms ease-out forwards; }
+.radio-play[data-pulse]::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid var(--brass); pointer-events: none; animation: ring-out 380ms ease-out forwards; }
 @keyframes ring-out { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
-.radio-next[data-pulse] svg { animation: next-slide 420ms var(--ease); }
+.radio-next[data-pulse] svg { animation: next-slide 280ms var(--ease); }
 @keyframes next-slide { 0% { transform: none; } 45% { transform: translateX(10px); opacity: 0; } 55% { transform: translateX(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 
 /* Booking done screens and toasts pop in. */
-.pay-done, .booked-done, .done-card { animation: pop-in 360ms var(--ease) backwards; }
+.pay-done, .booked-done, .done-card { animation: pop-in 240ms var(--ease) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .route-view, .hero-art, .auth-art > svg, .stage-visual > svg, .lungta, .pay-done, .booked-done, .done-card { animation: none !important; }
