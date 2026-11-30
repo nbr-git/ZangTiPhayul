@@ -24,6 +24,7 @@ export default function Explore() {
           <Link key={c.key} to={c.to} className={'cat-pill ' + c.tone}><Icon name={c.icon} /><span>{c.title}</span></Link>
         ))}
         <Link to="/weather" className="cat-pill tone-snow"><Icon name="mountain" /><span>Snow & Weather</span></Link>
+        <Link to="/music" className="cat-pill tone-radio"><Icon name="music" /><span>Valley Radio</span></Link>
       </div>
       <div className="kin-border" aria-hidden="true" />
       <div className="chips" role="tablist">

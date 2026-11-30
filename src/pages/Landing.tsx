@@ -5,6 +5,7 @@ import { CATEGORIES } from '../components/categories';
 import { Icon, daysUntil, fmtDate, inr } from '../components/ui';
 import UserHome from './UserHome';
 import { SnowBanner } from './Weather';
+import { RadioCard } from '../components/Radio';
 
 export default function Landing() {
   const { view } = useSession();
@@ -38,6 +39,7 @@ function PublicHome() {
       </section>
 
       <section className="section"><SnowBanner /></section>
+      <section className="section"><RadioCard /></section>
 
       <section className="section">
         <div className="section-head"><h2>Plan your trip</h2><Link to="/explore">All</Link></div>

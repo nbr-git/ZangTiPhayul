@@ -5,6 +5,8 @@ import { allowedViews, logout, switchView } from '../data/actions';
 import type { View } from '../data/types';
 import { Avatar, Icon, Sheet, Toaster, toast } from './ui';
 import { TempleMark, TempleScene } from './Temple';
+import { EqBars, MiniPlayer } from './Radio';
+import { useRadio } from '../audio/radio';
 
 const NAV: Record<'public' | View, { to: string; icon: string; label: string; end?: boolean }[]> = {
   public: [
@@ -38,6 +40,7 @@ const NAV: Record<'public' | View, { to: string; icon: string; label: string; en
 };
 
 const DISCOVER = [
+  { to: '/music', icon: 'music', label: 'Valley radio' },
   { to: '/weather', icon: 'mountain', label: 'Snow & weather' },
   { to: '/stays', icon: 'bed', label: 'Hotels & homestays' },
   { to: '/taxi', icon: 'car', label: 'Taxis & ride share' },
@@ -66,10 +69,11 @@ export default function Layout() {
   const items = NAV[view ?? 'public'];
   const views = me ? allowedViews(me.role) : [];
   const desktop = useIsDesktop();
+  const radio = useRadio();
   const unread = me ? db.messages.filter(m => m.toId === me.id && !m.read).length : 0;
 
   return (
-    <div className={'app view-' + (view ?? 'public')}>
+    <div className={'app view-' + (view ?? 'public') + (radio.status !== 'idle' && !desktop ? ' has-player' : '')}>
       {desktop && <aside className="sidenav" aria-label="Sidebar">
         <Link to={view ? VIEW_HOME[view] : '/'} className="brand side-brand" aria-label="ZangTi Fayul home">
           <TempleMark size={42} />
@@ -95,6 +99,7 @@ export default function Layout() {
         )}
         <div className="side-foot">
           <TempleScene height={96} />
+          <MiniPlayer variant="side" />
           {me ? (
             <button className="side-account" onClick={() => setSwitcher(true)}>
               <Avatar user={me} size={36} />
@@ -117,6 +122,11 @@ export default function Layout() {
         </Link>
         {desktop && <span className="topbar-place">Kinnaur · Sutlej, Baspa &amp; Spiti valleys</span>}
         <div className="topbar-right">
+          {!desktop && (
+            <Link to="/music" className={'radio-btn' + (radio.status === 'playing' ? ' on' : '')} aria-label="Valley radio">
+              {radio.status === 'playing' ? <EqBars on /> : <Icon name="music" size={20} />}
+            </Link>
+          )}
           {me && views.length > 1 && (
             <button className={'view-pill v-' + view} onClick={() => setSwitcher(true)} aria-label="Switch view">
               <Icon name="swap" size={16} /> {VIEW_LABEL[view!]}
@@ -134,6 +144,7 @@ export default function Layout() {
 
       <main className="main"><Outlet /></main>
 
+      {!desktop && <MiniPlayer />}
       {!desktop && <nav className="bottomnav" aria-label="Main">
         {items.map(i => (
           <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>

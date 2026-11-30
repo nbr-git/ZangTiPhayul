@@ -1,0 +1,220 @@
+import { useSyncExternalStore } from 'react';
+
+/*
+  ZangTi Valley Radio: one continuous stream of original sample music, synthesised live with Web Audio.
+  No recordings are shipped or fetched. Pieces are original compositions in folk-like pentatonic modes,
+  rotated seamlessly at bar boundaries so the stream never stops or repeats a gap.
+*/
+
+export interface Piece { id: string; title: string; mood: string; root: number; bpm: number; scale: number[]; feel: 6 | 8; density: number; drums: number; bells: boolean }
+
+export const PIECES: Piece[] = [
+  { id: 'baspa-dawn', title: 'Baspa Dawn', mood: 'Slow drone and flute as light reaches the river', root: 146.83, bpm: 76, scale: [0, 2, 4, 7, 9, 12, 14, 16], feel: 8, density: 0.5, drums: 0.35, bells: false },
+  { id: 'kalpa-nati', title: 'Kalpa Nati Steps', mood: 'A lilting circle-dance beat on drum and flute', root: 164.81, bpm: 118, scale: [0, 2, 5, 7, 9, 10, 12, 14], feel: 6, density: 0.72, drums: 1, bells: false },
+  { id: 'kailash-dusk', title: 'Kinner Kailash Dusk', mood: 'Low drone and temple bells as the peak turns pink', root: 130.81, bpm: 84, scale: [0, 3, 5, 7, 10, 12, 15], feel: 8, density: 0.38, drums: 0.5, bells: true },
+];
+const BARS_PER_PIECE = 24;
+const LOOKAHEAD = 1.5;
+const PREFS_KEY = 'zangti.radio.v1';
+
+export type RadioStatus = 'idle' | 'playing' | 'paused';
+export interface RadioState { status: RadioStatus; volume: number; piece: number; bar: number }
+
+function loadVolume() {
+  try { const v = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}').volume; return typeof v === 'number' && v >= 0 && v <= 1 ? v : 0.7; } catch { return 0.7; }
+}
+
+let state: RadioState = { status: 'idle', volume: loadVolume(), piece: 0, bar: 0 };
+const listeners = new Set<() => void>();
+const set = (patch: Partial<RadioState>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
+
+let ctx: AudioContext | null = null;
+let master: GainNode, bus: GainNode, echo: DelayNode, noise: AudioBuffer;
+let droneOscs: OscillatorNode[] = [];
+let timer = 0;
+let nextTime = 0, step = 0, bar = 0, pieceIdx = 0, melodyIdx = 3, notes = 0;
+const pending: { at: number; piece: number; bar: number }[] = [];
+
+function build() {
+  ctx = new AudioContext();
+  master = ctx.createGain(); master.gain.value = state.volume;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+  master.connect(comp).connect(ctx.destination);
+  bus = ctx.createGain(); bus.gain.value = 0.9; bus.connect(master);
+
+  // mountain echo: filtered feedback delay
+  echo = ctx.createDelay(2); echo.delayTime.value = 0.42;
+  const fb = ctx.createGain(); fb.gain.value = 0.32;
+  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 2200;
+  const wet = ctx.createGain(); wet.gain.value = 0.28;
+  echo.connect(tone).connect(fb).connect(echo);
+  tone.connect(wet).connect(master);
+
+  noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  // continuous drone on root + fifth, gently breathing
+  const p = PIECES[0];
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.7;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+  const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 180;
+  lfo.connect(lfoAmt).connect(lp.frequency); lfo.start();
+  const dg = ctx.createGain(); dg.gain.value = 0.0001; dg.gain.setTargetAtTime(0.11, ctx.currentTime, 1.5);
+  droneOscs = [[p.root / 2, 'sawtooth', 0], [p.root * 0.75, 'sawtooth', 4], [p.root / 2, 'triangle', -6]].map(([f, type, det]) => {
+    const o = ctx!.createOscillator(); o.type = type as OscillatorType; o.frequency.value = f as number; o.detune.value = det as number;
+    o.connect(lp); o.start(); return o;
+  });
+  lp.connect(dg).connect(bus);
+
+  nextTime = ctx.currentTime + 0.15;
+}
+
+function flute(t: number, freq: number, dur: number, vel: number) {
+  const c = ctx!;
+  const o1 = c.createOscillator(); o1.type = 'sine'; o1.frequency.value = freq;
+  const o2 = c.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 2;
+  const vib = c.createOscillator(); vib.frequency.value = 5.4;
+  const vibAmt = c.createGain(); vibAmt.gain.setValueAtTime(0, t); vibAmt.gain.linearRampToValueAtTime(14, t + Math.min(0.35, dur));
+  vib.connect(vibAmt); vibAmt.connect(o1.detune); vibAmt.connect(o2.detune);
+  const breath = c.createBufferSource(); breath.buffer = noise;
+  const bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = freq * 2; bf.Q.value = 6;
+  const bg = c.createGain(); bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.05 * vel, t + 0.04); bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  breath.connect(bf).connect(bg);
+  const g = c.createGain(); const h = c.createGain(); h.gain.value = 0.12;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.2 * vel, t + 0.07);
+  g.gain.setTargetAtTime(0.13 * vel, t + 0.1, 0.25);
+  g.gain.setTargetAtTime(0.0001, t + dur * 0.92, 0.09);
+  o1.connect(g); o2.connect(h).connect(g); bg.connect(g);
+  g.connect(bus); g.connect(echo);
+  const end = t + dur + 0.6;
+  [o1, o2, vib].forEach(o => { o.start(t); o.stop(end); });
+  breath.start(t, Math.random() * 0.05); breath.stop(t + 0.25);
+}
+
+function dum(t: number, vel: number) {
+  const c = ctx!;
+  const o = c.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.22);
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * vel, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + 0.45);
+}
+
+function ta(t: number, vel: number) {
+  const c = ctx!;
+  const s = c.createBufferSource(); s.buffer = noise;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 1.4;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3 * vel, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+  const o = c.createOscillator(); o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.06);
+  const og = c.createGain(); og.gain.setValueAtTime(0.12 * vel, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  s.connect(f).connect(g).connect(bus); o.connect(og).connect(bus);
+  s.start(t, Math.random() * 0.1); s.stop(t + 0.14); o.start(t); o.stop(t + 0.1);
+}
+
+function bell(t: number, freq: number) {
+  const c = ctx!;
+  [1, 2.76, 5.4].forEach((r, i) => {
+    const o = c.createOscillator(); o.frequency.value = freq * r;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 / (i + 1), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / (i + 1));
+    o.connect(g); g.connect(bus); g.connect(echo); o.start(t); o.stop(t + 2.4);
+  });
+}
+
+const PATTERNS: Record<6 | 8, { dum: number[]; ta: number[] }> = {
+  6: { dum: [0, 3], ta: [2, 4, 5] },
+  8: { dum: [0, 5], ta: [2, 6] },
+};
+
+function scheduleStep(t: number) {
+  const p = PIECES[pieceIdx];
+  const stepDur = 60 / p.bpm / 2;
+  const intro = bar < 2;
+  const pat = PATTERNS[p.feel];
+  if (!intro || p.drums >= 1) {
+    if (pat.dum.includes(step)) dum(t, p.drums * (step === 0 ? 1 : 0.75));
+    if (pat.ta.includes(step) && p.drums > 0.4) ta(t, p.drums * (step % 2 ? 0.55 : 0.8));
+  }
+  if (p.bells && step === 0 && bar % 2 === 0) bell(t, p.root * 4);
+
+  const phraseEnd = bar % 4 === 3 && step >= p.feel - 2;
+  const onBeat = p.feel === 6 ? step % 3 === 0 : step % 2 === 0;
+  if (step === 0 && bar % 4 === 3) return;
+  if (Math.random() < (onBeat ? p.density + 0.15 : p.density * 0.55) || (step === 0 && !intro)) {
+    melodyIdx = Math.max(0, Math.min(p.scale.length - 1, melodyIdx + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]));
+    if (phraseEnd) melodyIdx = Math.random() < 0.6 ? 0 : 2;
+    const len = phraseEnd ? 3 : onBeat && Math.random() < 0.35 ? 2 : 1;
+    flute(t, p.root * 2 * 2 ** (p.scale[melodyIdx] / 12), stepDur * len, onBeat ? 1 : 0.75);
+    notes++;
+  }
+}
+
+function advance() {
+  const p = PIECES[pieceIdx];
+  nextTime += 60 / p.bpm / 2;
+  step++;
+  if (step >= p.feel) {
+    step = 0; bar++;
+    if (bar >= BARS_PER_PIECE) {
+      bar = 0; pieceIdx = (pieceIdx + 1) % PIECES.length; melodyIdx = 3;
+      const n = PIECES[pieceIdx];
+      const ratios = [0.5, 0.75, 0.5];
+      droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(n.root * ratios[i], nextTime, 1.2));
+    }
+    pending.push({ at: nextTime, piece: pieceIdx, bar });
+  }
+}
+
+function tick() {
+  if (!ctx || state.status !== 'playing') return;
+  while (nextTime < ctx.currentTime + LOOKAHEAD) { scheduleStep(nextTime); advance(); }
+  while (pending.length && pending[0].at <= ctx.currentTime) {
+    const e = pending.shift()!;
+    if (e.piece !== state.piece) { set({ piece: e.piece, bar: e.bar }); updateMediaSession(); }
+    else if (e.bar !== state.bar) set({ bar: e.bar });
+  }
+}
+
+function updateMediaSession() {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: PIECES[state.piece].title, artist: 'ZangTi Valley Radio', album: 'Original sample music' });
+  navigator.mediaSession.playbackState = state.status === 'playing' ? 'playing' : 'paused';
+}
+
+export async function play() {
+  if (!ctx) {
+    build();
+    navigator.mediaSession?.setActionHandler?.('play', () => { void play(); });
+    navigator.mediaSession?.setActionHandler?.('pause', pause);
+  }
+  await ctx!.resume();
+  set({ status: 'playing' });
+  if (!timer) timer = window.setInterval(tick, 50);
+  tick();
+  updateMediaSession();
+}
+
+export function pause() {
+  if (!ctx || state.status !== 'playing') return;
+  void ctx.suspend();
+  set({ status: 'paused' });
+  updateMediaSession();
+}
+
+export const toggle = () => (state.status === 'playing' ? pause() : void play());
+
+export function setVolume(v: number) {
+  const vol = Math.max(0, Math.min(1, v));
+  if (ctx) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05);
+  set({ volume: vol });
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ volume: vol })); } catch { /* storage full or blocked */ }
+}
+
+export function useRadio(): RadioState {
+  return useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l); }; }, () => state);
+}
+
+/** Read-only probe used by the e2e tests to confirm the stream is really running. */
+(window as unknown as { __zangtiRadio: () => object }).__zangtiRadio = () => ({
+  status: state.status, piece: PIECES[state.piece].id, context: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0, notes,
+});

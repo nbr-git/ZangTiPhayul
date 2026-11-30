@@ -9,6 +9,7 @@ import { PostCard, ShareSheet } from '../components/social';
 import { Avatar, Empty, Icon, daysUntil, resizeImage, toast } from '../components/ui';
 import { VILLAGE_NAMES } from '../data/geo';
 import { SnowBanner } from './Weather';
+import { RadioCard } from '../components/Radio';
 
 export default function UserHome() {
   const db = useDB();
@@ -38,6 +39,7 @@ export default function UserHome() {
       <div className="home-cols">
       <div className="home-main">
       <section className="section"><SnowBanner /></section>
+      <section className="section"><RadioCard /></section>
 
       <section className="section">
         <div className="cat-stack">
