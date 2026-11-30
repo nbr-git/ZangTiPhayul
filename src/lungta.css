@@ -1,0 +1,25 @@
+/* Lungta (prayer flags): decorative only, never in the way of text or taps. */
+.lungta { width: 100%; overflow: hidden; pointer-events: none; }
+.lungta svg { display: block; }
+.lungta-flag { transform-box: fill-box; transform-origin: 50% 0; }
+.lungta .lungta-flag, .hero-frame .lungta-flag, .wx-hero .lungta-flag, .temple-scene .lungta-flag, .stage-visual .lungta-flag, .auth-art .lungta-flag {
+  animation: lungta-sway 3.4s ease-in-out infinite;
+}
+@keyframes lungta-sway { 0%, 100% { transform: rotate(-6deg) skewY(-2deg); } 50% { transform: rotate(7deg) skewY(2deg); } }
+
+/* string under the top bar on every screen, hung between two timber posts */
+.lungta-band {
+  position: relative; z-index: 1; height: 24px; margin: 0 0 -10px; padding: 0 8px;
+  background: linear-gradient(90deg, var(--timber-d) 0 4px, transparent 4px calc(100% - 4px), var(--timber-d) calc(100% - 4px));
+  background-size: 100% 18px; background-repeat: no-repeat;
+}
+.greet { position: relative; }
+.greet-lungta { margin: -4px 0 6px; }
+.title-lungta { max-width: 320px; margin: 10px 0 -2px; }
+.empty-lungta { max-width: 180px; margin: 0 auto 4px; }
+
+@media (min-width: 1024px) {
+  .lungta-band { margin-bottom: -4px; padding: 0 24px; }
+  .title-lungta { max-width: 420px; }
+}
+@media (prefers-reduced-motion: reduce) { .lungta-flag { animation: none !important; } }

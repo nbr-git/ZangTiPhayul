@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Lungta } from '../components/Lungta';
 import { Link } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { createPost } from '../data/actions';
@@ -22,6 +23,7 @@ export default function UserHome() {
   return (
     <div className="page">
       <section className="greet">
+        <Lungta className="greet-lungta" sag={7} size={11} />
         <div>
           <span className="eyebrow">{greet}</span>
           <h1>{me!.name.split(' ')[0]}, where to today?</h1>

@@ -133,20 +133,60 @@ await step('Next on the /music deck skips immediately and keeps playing', async 
   await shot('05-next-on-deck');
 });
 
-await step('Next on the phone dock, then again after a page change, wrapping to the first piece', async () => {
-  await expectSkipTo(page.locator('.mini-player.dock'), 'Kinner Kailash Dusk', 'kailash-dusk', 'dock on /music');
+await step('/music is a large player at phone size, not a small card', async () => {
+  const stage = await page.locator('.player-stage').boundingBox();
+  const visual = await page.locator('.stage-visual').boundingBox();
+  const play = await page.locator('.player-stage .radio-play').boundingBox();
+  expect(stage.width >= 350 && stage.height >= 600, `player too small: ${Math.round(stage.width)}x${Math.round(stage.height)}`);
+  expect(visual.width >= 350 && visual.height >= 250, 'player picture too small');
+  expect(play.width >= 80, 'play button not prominent');
+  const fs = await page.getByTestId('deck-title').evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+  expect(fs >= 28, 'title not prominent: ' + fs + 'px');
+  for (const name of ['Pause valley radio', /^Next track/, 'Show video']) await page.locator('.player-stage').getByRole('button', { name }).waitFor();
+  await page.locator('.player-stage').getByLabel('Volume').waitFor();
+});
+
+await step('Show video opens an original animation while the same stream keeps playing', async () => {
+  const before = await probe();
+  await page.getByRole('button', { name: 'Show video' }).click();
+  const canvas = page.getByTestId('radio-video');
+  await canvas.waitFor();
+  expect(await page.getByRole('button', { name: 'Hide video' }).getAttribute('aria-pressed') === 'true', 'toggle not pressed');
+  await wait(1500);
+  const f1 = Number(await canvas.getAttribute('data-frames'));
+  await wait(1000);
+  const f2 = Number(await canvas.getAttribute('data-frames'));
+  expect(f2 > f1 && f1 > 0, `animation not running (${f1} -> ${f2})`);
+  const px = await canvas.evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const seen = new Set(); for (let i = 0; i < d.length; i += 4 * 97) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return seen.size; });
+  expect(px > 30, 'canvas looks blank: ' + px + ' colours');
+  const after = await probe();
+  expect(after.status === 'playing' && after.context === 'running', 'audio stopped when video opened');
+  expect(after.piece === before.piece && after.skips === before.skips, 'stream changed when video opened');
+  expect(after.time - before.time > 2 && after.notes > before.notes, 'audio clock stalled with video open');
+  expect(await page.locator('video, iframe, source').count() === 0, 'embedded media element found');
+  await shot('05b-video-open');
+  await expectSkipTo(page.locator('.player-stage'), 'Kinner Kailash Dusk', 'kailash-dusk', 'deck with video');
+  await canvas.waitFor();
+  await page.getByRole('button', { name: 'Hide video' }).click();
+  await page.getByRole('button', { name: 'Show video' }).waitFor();
+  expect(await canvas.count() === 0, 'video still shown after hide');
+  expect((await probe()).status === 'playing', 'audio stopped when video closed');
+});
+
+await step('Next on the phone dock wraps to the first piece, then again after a page change', async () => {
+  await expectSkipTo(page.locator('.mini-player.dock'), 'Baspa Dawn', 'baspa-dawn', 'dock on /music');
   await page.locator('.bottomnav').getByRole('link', { name: 'Explore' }).click();
   await page.waitForURL(/\/explore$/);
   await wait(800);
   const p = await probe();
-  expect(p.status === 'playing' && p.piece === 'kailash-dusk', 'stream changed on page change');
-  await expectSkipTo(page.locator('.mini-player.dock'), 'Baspa Dawn', 'baspa-dawn', 'dock on /explore');
+  expect(p.status === 'playing' && p.piece === 'baspa-dawn', 'stream changed on page change');
+  await expectSkipTo(page.locator('.mini-player.dock'), 'Kalpa Nati Steps', 'kalpa-nati', 'dock on /explore');
   await page.locator('.bottomnav').getByRole('link', { name: 'Stays' }).click();
   await page.waitForURL(/\/stays$/);
   await wait(1200);
   const q = await probe();
-  expect(q.status === 'playing' && q.context === 'running' && q.piece === 'baspa-dawn', 'stream stopped after page change');
-  await page.locator('.mini-player [data-testid="now-playing"]').filter({ hasText: 'Baspa Dawn' }).waitFor();
+  expect(q.status === 'playing' && q.context === 'running' && q.piece === 'kalpa-nati', 'stream stopped after page change');
+  await page.locator('.mini-player [data-testid="now-playing"]').filter({ hasText: 'Kalpa Nati Steps' }).waitFor();
   expect(await page.evaluate(() => window.__noReload) === marker, 'page reloaded during client navigation');
   await shot('06-next-dock-after-nav');
 });
@@ -154,7 +194,7 @@ await step('Next on the phone dock, then again after a page change, wrapping to 
 await step('desktop sidebar mini player also has Next', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.locator('.mini-player.side').waitFor();
-  await expectSkipTo(page.locator('.mini-player.side'), 'Kalpa Nati Steps', 'kalpa-nati', 'sidebar');
+  await expectSkipTo(page.locator('.mini-player.side'), 'Kinner Kailash Dusk', 'kailash-dusk', 'sidebar');
   await page.setViewportSize({ width: 390, height: 844 });
 });
 

@@ -4,6 +4,8 @@ import './index.css';
 import './theme.css';
 import './desktop.css';
 import './radio.css';
+import './lungta.css';
+import './motion.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

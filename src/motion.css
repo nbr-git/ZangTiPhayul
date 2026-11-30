@@ -1,0 +1,50 @@
+/* Hover and press feedback. Only transform, shadow and colour change, so hit areas and text never move out from under a tap. */
+:root { --ease: cubic-bezier(.2, .7, .3, 1); --lift-shadow: 0 10px 22px rgba(34,27,22,.18), 0 2px 6px rgba(34,27,22,.1); }
+* { -webkit-tap-highlight-color: transparent; }
+
+.btn, .chip, .chip-link, .icon-btn, .link-btn, .view-pill, .add-btn, .edit-btn, .prio-btn, .file-btn, .date-chip, .radio-play, .radio-next, .video-toggle, .radio-btn, .avatar-btn,
+.list-card, .place, .cat-card, .cat-wide, .cat-pill, .mini-card, .peak-card, .snow-card, .event-row, .event-card, .order, .admin-order, .activity, .good, .driver, .room,
+.config-card, .dash-card, .kind-card, .view-option, .next-up, .wx-row, .post, .radio-card, .rotation li, .mini-list li, .thread-list a, .menu-list a, .menu-list button,
+.nav-item, .nav-icon, .side-item, .side-account, .mini-info {
+  transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), background-color 180ms ease, border-color 180ms ease, color 180ms ease, filter 180ms ease;
+}
+
+/* press-in, for touch and mouse alike */
+.btn:active:not(:disabled), .chip:active, .chip-link:active, .icon-btn:active, .view-pill:active, .add-btn:active, .edit-btn:active, .prio-btn:active,
+.date-chip:active, .video-toggle:active, .radio-btn:active, .avatar-btn:active, .link-btn:active { transform: scale(.95); transition-duration: 90ms; }
+.radio-play:active, .radio-next:active { transform: scale(.92); transition-duration: 90ms; }
+.list-card:active, .place:active, .cat-card:active, .cat-wide:active, .mini-card:active, .peak-card:active, .snow-card:active, .event-row:active, .event-card:active,
+.order:active, .admin-order:active, .activity:active, .good:active, .driver:active, .room:active, .config-card:active, .dash-card:active, .kind-card:active,
+.view-option:active, .next-up:active, .wx-row:active, .radio-card:active, .rotation li:active, .mini-list li:active, .thread-list a:active, .menu-list a:active, .menu-list button:active {
+  transform: scale(.975); box-shadow: 0 1px 3px rgba(34,27,22,.12); transition-duration: 90ms;
+}
+.cat-pill:active { transform: scale(.94); transition-duration: 90ms; }
+.nav-item:active .nav-icon { transform: scale(.86); background: rgba(201,162,74,.25); transition-duration: 90ms; }
+.side-item:active { transform: scale(.97); transition-duration: 90ms; }
+
+/* hover lift, only where a real pointer can hover (so taps on phones don't leave cards stuck "lifted") */
+@media (hover: hover) and (pointer: fine) {
+  .list-card:hover, .place:hover, .cat-card:hover, .cat-wide:hover, .mini-card:hover, .peak-card:hover, .snow-card:hover, .event-card:hover, .activity:hover,
+  .good:hover, .driver:hover, .room:hover, .config-card:hover, .dash-card:hover, .kind-card:hover, .radio-card:hover, .post:hover, .order:hover, .admin-order:hover {
+    transform: translateY(-3px); box-shadow: var(--lift-shadow);
+  }
+  .event-row:hover, .wx-row:hover, .rotation li:hover, .mini-list li:hover, .thread-list a:hover, .next-up:hover, .view-option:hover { transform: translateX(3px); background-color: #fff8ea; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(34,27,22,.18); }
+  .btn.ghost:hover:not(:disabled), .chip:hover, .chip-link:hover, .date-chip:hover { border-color: var(--timber); background-color: #f4ead8; }
+  .cat-pill:hover { transform: translateY(-3px); }
+  .cat-pill:hover svg { filter: brightness(1.08) saturate(1.1); box-shadow: 0 6px 14px rgba(34,27,22,.2); }
+  .radio-play:hover, .radio-next:hover, .video-toggle:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .video-toggle:not(.on):hover { background-color: rgba(201,162,74,.18); }
+  .icon-btn:hover, .radio-btn:hover, .avatar-btn:hover { transform: translateY(-1px); }
+  .nav-item:hover { color: #fff; }
+  .nav-item:hover .nav-icon { background: rgba(201,162,74,.2); transform: translateY(-2px); }
+  .side-item:hover:not(.active) { background-color: rgba(201,162,74,.18); color: #fff; transform: translateX(4px); }
+  .side-account:hover, .mini-info:hover { filter: brightness(1.12); }
+  .menu-list a:hover, .menu-list button:hover { background-color: #f4ead8; }
+}
+
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn, .chip, .chip-link, .icon-btn, .link-btn, .view-pill, .add-btn, .edit-btn, .prio-btn, .file-btn, .date-chip, .radio-play, .radio-next, .video-toggle, .radio-btn, .avatar-btn, .list-card, .place, .cat-card, .cat-wide, .cat-pill, .mini-card, .peak-card, .snow-card, .event-row, .event-card, .order, .admin-order, .activity, .good, .driver, .room, .config-card, .dash-card, .kind-card, .view-option, .next-up, .wx-row, .post, .radio-card, .rotation li, .mini-list li, .thread-list a, .menu-list a, .menu-list button, .nav-item, .nav-icon, .side-item, .side-account, .mini-info):is(:hover, :active), .nav-item:is(:hover, :active) .nav-icon { transform: none !important; }
+}

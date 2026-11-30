@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Lungta } from '../components/Lungta';
 import { Link } from 'react-router-dom';
 import { useDB } from '../data/store';
 import Art from '../components/Art';
@@ -17,6 +18,7 @@ export default function Explore() {
   const places = db.places.filter(p => kind === 'all' || p.kind === kind);
   return (
     <div className="page">
+      <Lungta className="title-lungta" sag={4} size={9} gap={14} />
       <h1 className="page-title">Explore Kinnaur</h1>
       <p className="muted">From Tapri on the Sutlej to Nako under Reo Purgyil.</p>
       <div className="cat-pills">

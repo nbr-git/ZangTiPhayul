@@ -1,6 +1,7 @@
 import { useMemo, type ReactElement } from 'react';
 import type { Scene } from '../data/types';
 import { templeEls } from './Temple';
+import { lungtaEls } from './Lungta';
 
 type Pal = { top: string; bot: string; far: string; mid: string; near: string; snow: string; orb: string; night?: boolean };
 const PALETTES: Pal[] = [
@@ -135,6 +136,13 @@ export default function Art({ scene, seed, className, palette, snowy, side }: { 
         for (let i = 0; i < 6; i++) els.push(<line key={'cl' + i} x1={110 - i * 7} x2={290 + i * 7} y1={214 + i * 5} y2={214 + i * 5} stroke="#9c9488" strokeWidth={0.8} />);
         els.push(<rect key="wallL" x={40} y={208} width={70} height={10} fill="#a39a8b" />);
         els.push(<rect key="wallR" x={290} y={208} width={70} height={10} fill="#a39a8b" />);
+        if (side) {
+          els.push(...lungtaEls({ x1: 322, y1: 94, x2: 405, y2: 150, sag: 8, size: 9, gap: 12, key: 'lr' }));
+          els.push(...lungtaEls({ x1: 322, y1: 94, x2: 215, y2: 178, sag: 6, size: 9, gap: 12, key: 'll', offset: 2 }));
+        } else {
+          els.push(...lungtaEls({ x1: 200, y1: 69, x2: 405, y2: 150, sag: 10, size: 9, gap: 12, key: 'lr' }));
+          els.push(...lungtaEls({ x1: 200, y1: 69, x2: -5, y2: 150, sag: 10, size: 9, gap: 12, key: 'll', offset: 2 }));
+        }
         els.push(side ? temple(322, 216, 0.95, 'tmain') : temple(200, 216, 1.15, 'tmain'));
         for (let i = 0; i < 4; i++) els.push(tree(i < 2 ? 18 + i * 34 : 316 + (i - 2) * 40, 236, 1.3 + r() * 0.4, 'tt' + i));
         break;
@@ -142,10 +150,17 @@ export default function Art({ scene, seed, className, palette, snowy, side }: { 
       case 'village':
       case 'stay': {
         const n = scene === 'stay' ? 1 : 5;
+        const tops: [number, number][] = [];
+        const hs: ReactElement[] = [];
         for (let i = 0; i < n; i++) {
           const x = scene === 'stay' ? 200 : 60 + i * 70 + r() * 20;
-          els.push(house(x, 232 - (i % 2) * 8, scene === 'stay' ? 2.2 : 1.1 + r() * 0.3, 'h' + i));
+          const y = 232 - (i % 2) * 8, s = scene === 'stay' ? 2.2 : 1.1 + r() * 0.3;
+          tops.push([x, y - 27 * s]);
+          hs.push(house(x, y, s, 'h' + i));
         }
+        if (scene === 'stay') els.push(...lungtaEls({ x1: 200, y1: tops[0][1], x2: 400, y2: 178, sag: 8, size: 9, gap: 12, key: 'ls' }));
+        else for (let i = 0; i < n - 1; i += 2) els.push(...lungtaEls({ x1: tops[i][0], y1: tops[i][1], x2: tops[i + 1][0], y2: tops[i + 1][1], sag: 6, size: 7, gap: 10, key: 'lv' + i, offset: i }));
+        els.push(...hs);
         if (scene === 'village') els.push(temple(320 + r() * 30, 232, 0.42, 'vt'));
         if (scene === 'stay') els.push(<path key="smoke" d="M218,165 c-8,-10 8,-16 0,-28 c-6,-10 6,-14 2,-24" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={4} fill="none" strokeLinecap="round" />);
         for (let i = 0; i < 6; i++) els.push(tree(20 + r() * 360, 238, 0.9 + r() * 0.6, 't' + i));

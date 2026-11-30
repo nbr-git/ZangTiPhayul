@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Lungta } from './Lungta';
 import type { User } from '../data/types';
 import { TempleTower } from './Temple';
 
@@ -27,6 +28,7 @@ const paths: Record<string, string> = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
   check: 'M5 12l5 5 9-10',
   x: 'M6 6l12 12M18 6L6 18',
+  video: 'M3 6.5h12v11H3zM15 10.5l6-3.5v10l-6-3.5',
   settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zm7.4-3a7.4 7.4 0 00-.1-1.3l2-1.6-2-3.4-2.4 1a7 7 0 00-2.2-1.3L14.4 3h-4l-.4 2.4a7 7 0 00-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2.6l-2 1.6 2 3.4 2.4-1a7 7 0 002.2 1.3l.4 2.4h4l.4-2.4a7 7 0 002.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11',
   users: 'M9 11a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 11a3 3 0 100-6M22 20a6 6 0 00-5-6',
@@ -106,6 +108,7 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export function Empty({ icon = 'mountain', title, children }: { icon?: string; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
+      <Lungta className="empty-lungta" sag={5} size={9} gap={13} />
       <span className="empty-art"><TempleTower size={72} /><span className="empty-icon"><Icon name={icon} size={18} /></span></span>
       <strong>{title}</strong>{children && <p>{children}</p>}
     </div>

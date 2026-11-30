@@ -5,6 +5,7 @@ import { allowedViews, logout, switchView } from '../data/actions';
 import type { View } from '../data/types';
 import { Avatar, Icon, Sheet, Toaster, toast } from './ui';
 import { TempleMark, TempleScene } from './Temple';
+import { Lungta } from './Lungta';
 import { EqBars, MiniPlayer } from './Radio';
 import { useRadio } from '../audio/radio';
 
@@ -141,6 +142,7 @@ export default function Layout() {
           )}
         </div>
       </header>
+      <Lungta className="lungta-band" sag={5} size={10} gap={16} />
 
       <main className="main"><Outlet /></main>
 

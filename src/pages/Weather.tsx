@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Lungta } from '../components/Lungta';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDB } from '../data/store';
 import { SNOW_GUIDES, forecastFor, rankedForecasts, type DayForecast, type GuideItem, type VillageForecast } from '../data/weather';
@@ -72,6 +73,7 @@ export default function WeatherPage() {
         </div>
       </section>
 
+      <Lungta className="title-lungta" sag={4} size={9} gap={14} />
       <div className="section-head wx-head"><h2>Most snow this week</h2><small className="muted">{fmtDate(Date.now())} – {fmtDate(Date.now() + 6 * 86400000)}</small></div>
       <div className="featured-snow">
         {featured.map((f, i) => (

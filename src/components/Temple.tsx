@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { lungtaEls } from './Lungta';
 
 export const TIMBER = '#6b4428';
 export const TIMBER_D = '#4a2e1a';
@@ -89,6 +90,8 @@ export function TempleScene({ height = 120, snow }: { height?: number; snow?: bo
       <path d="M0 96 L40 52 L62 70 L96 30 L128 66 L150 50 L190 84 L214 62 L240 80 L240 120 L0 120Z" fill="#c9d1d6" />
       <path d="M96 30 L106 42 L101 41 L96 45 L91 41 L86 42Z M40 52 L47 60 L40 59 L34 61Z M150 50 L156 57 L150 56 L145 58Z" fill="#fff" />
       <rect x="0" y="112" width="240" height="8" fill="#b9b1a2" />
+      {lungtaEls({ x1: 118, y1: 25, x2: 236, y2: 84, sag: 5, size: 8, gap: 11, key: 'sr' })}
+      {lungtaEls({ x1: 118, y1: 25, x2: 4, y2: 84, sag: 5, size: 8, gap: 11, key: 'sl', offset: 2 })}
       <g transform="translate(84 18) scale(0.68)">{templeEls({ snow: snow ? '#fff' : undefined })}</g>
     </svg>
   );

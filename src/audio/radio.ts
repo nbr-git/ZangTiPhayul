@@ -30,6 +30,8 @@ const set = (patch: Partial<RadioState>) => { state = { ...state, ...patch }; li
 
 let ctx: AudioContext | null = null;
 let master: GainNode, bus: GainNode, echo: DelayNode, noise: AudioBuffer;
+let analyser: AnalyserNode | null = null;
+let levelBuf: Uint8Array<ArrayBuffer> | null = null;
 let droneOscs: OscillatorNode[] = [];
 let timer = 0;
 let nextTime = 0, step = 0, bar = 0, pieceIdx = 0, melodyIdx = 3, notes = 0;
@@ -46,6 +48,9 @@ function build() {
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
   master.connect(comp).connect(ctx.destination);
   bus = ctx.createGain(); bus.gain.value = 0.9; bus.connect(master);
+  analyser = ctx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.6;
+  levelBuf = new Uint8Array(analyser.fftSize);
+  bus.connect(analyser);
 
   // mountain echo: filtered feedback delay
   echo = ctx.createDelay(2); echo.delayTime.value = 0.42;
@@ -188,6 +193,15 @@ function updateMediaSession() {
   if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
   navigator.mediaSession.metadata = new MediaMetadata({ title: PIECES[state.piece].title, artist: 'ZangTi Valley Radio', album: 'Original sample music' });
   navigator.mediaSession.playbackState = state.status === 'playing' ? 'playing' : 'paused';
+}
+
+/** Loudness of the music bus (0..1, before the volume control), for visuals that move with the stream. */
+export function level(): number {
+  if (!analyser || !levelBuf || state.status !== 'playing') return 0;
+  analyser.getByteTimeDomainData(levelBuf);
+  let sum = 0;
+  for (const v of levelBuf) { const d = (v - 128) / 128; sum += d * d; }
+  return Math.min(1, Math.sqrt(sum / levelBuf.length) * 4);
 }
 
 export async function play() {
