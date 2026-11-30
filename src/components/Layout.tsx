@@ -1,6 +1,7 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useDB, useSession } from '../data/store';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { getDB, getSession, onRemoteChange, onSyncError, useDB, useSession } from '../data/store';
+import type { Message, Order } from '../data/types';
 import { allowedViews, logout, switchView } from '../data/actions';
 import type { View } from '../data/types';
 import { Avatar, Icon, Sheet, Toaster, toast } from './ui';
@@ -34,6 +35,7 @@ const NAV: Record<'public' | View, { to: string; icon: string; label: string; en
   admin: [
     { to: '/admin', icon: 'shield', label: 'Console', end: true },
     { to: '/admin/orders', icon: 'list', label: 'Orders' },
+    { to: '/admin/music', icon: 'music', label: 'Music' },
     { to: '/admin/moderate', icon: 'flag', label: 'Moderate' },
     { to: '/explore', icon: 'compass', label: 'Explore' },
     { to: '/settings', icon: 'user', label: 'Me' },
@@ -62,11 +64,52 @@ function useIsDesktop() {
 export const VIEW_LABEL: Record<View, string> = { admin: 'Admin', business: 'Business', user: 'User' };
 export const VIEW_HOME: Record<View, string> = { admin: '/admin', business: '/business', user: '/' };
 
+const STATUS_TEXT: Record<string, string> = { confirmed: 'was confirmed', completed: 'is complete', declined: 'was declined', cancelled: 'was cancelled' };
+
+/** In-app notices for changes that arrive live from other browsers, plus server rejections of local edits. */
+function LiveNotices() {
+  const nav = useNavigate();
+  const seen = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const o of getDB().orders) { seen.current.set(o.id, o.status); if (o.payment) seen.current.set(o.id + ':paid', '1'); }
+    for (const m of getDB().messages) seen.current.set(m.id, 'msg');
+    const offSync = onSyncError(msg => toast(msg || 'That change was not saved.'));
+    const offRemote = onRemoteChange(changes => {
+      const me = getSession()?.userId;
+      if (!me) return;
+      const db = getDB();
+      for (const c of changes) {
+        if (c.coll === 'messages' && c.data) {
+          const m = c.data as unknown as Message;
+          if (m.toId === me && !m.read && !seen.current.has(m.id)) {
+            const from = db.users.find(u => u.id === m.fromId);
+            toast(`New message from ${from?.name ?? 'someone'}`);
+          }
+          seen.current.set(m.id, 'msg');
+        }
+        if (c.coll === 'orders' && c.data) {
+          const o = c.data as unknown as Order;
+          const prev = seen.current.get(o.id);
+          if (!prev && o.sellerId === me && o.userId !== me) toast(`New booking: ${o.title}`);
+          else if (prev && prev !== o.status && o.userId === me && o.status !== 'cancelled' && STATUS_TEXT[o.status]) toast(`Your booking “${o.title}” ${STATUS_TEXT[o.status]}`);
+          else if (o.payment && o.sellerId === me && !seen.current.has(o.id + ':paid')) { toast(`Payment received for ${o.title}`); seen.current.set(o.id + ':paid', '1'); }
+          seen.current.set(o.id, o.status);
+        }
+      }
+    });
+    const onSw = (e: MessageEvent) => { if (e.data?.type === 'open' && typeof e.data.url === 'string') nav(e.data.url); };
+    navigator.serviceWorker?.addEventListener('message', onSw);
+    return () => { offSync(); offRemote(); navigator.serviceWorker?.removeEventListener('message', onSw); };
+  }, [nav]);
+  return null;
+}
+
 export default function Layout() {
   const { me, view } = useSession();
   const db = useDB();
   const nav = useNavigate();
   const [switcher, setSwitcher] = useState(false);
+  const routeKey = useLocation().pathname;
   const items = NAV[view ?? 'public'];
   const views = me ? allowedViews(me.role) : [];
   const desktop = useIsDesktop();
@@ -144,7 +187,7 @@ export default function Layout() {
       </header>
       <Lungta className="lungta-band" sag={5} size={10} gap={16} />
 
-      <main className="main"><Outlet /></main>
+      <main className="main"><div className="route-view" key={routeKey}><Outlet /></div></main>
 
       {!desktop && <MiniPlayer />}
       {!desktop && <nav className="bottomnav" aria-label="Main">
@@ -182,6 +225,7 @@ export default function Layout() {
         )}
       </Sheet>
       <Toaster />
+      <LiveNotices />
     </div>
   );
 }

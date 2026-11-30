@@ -1,4 +1,5 @@
-import { api, getDB, getSession, mutate, reloadAs, saved, setSession, uid } from './store';
+import { checkEmail, checkName, checkPhone, checkUsername, normalizePhone, validateSignup, type FieldErrors } from './validate';
+import { api, type ApiError, getDB, getSession, mutate, reloadAs, saved, setSession, uid } from './store';
 import type {
   Activity, Attachment, DB, EventItem, Good, Guide, Order, OrderType, Post, Priority, Role, Stay, Taxi, User, View,
 } from './types';
@@ -18,15 +19,15 @@ export async function login(username: string, password: string): Promise<User | 
   } catch (e) { return (e as Error).message; }
 }
 
-export async function signup(data: { username: string; password: string; name: string; email: string; phone: string; role: 'business' | 'user'; village?: string }): Promise<User | string> {
-  if (data.username.trim().length < 3) return 'Username needs at least 3 characters.';
-  if (data.password.length < 4) return 'Password needs at least 4 characters.';
+export async function signup(data: { username: string; password: string; name: string; email: string; phone: string; role: 'business' | 'user'; village?: string }): Promise<User | { error: string; fields: FieldErrors }> {
+  const fields = validateSignup(data);
+  if (Object.keys(fields).length) return { error: 'Fix the highlighted fields.', fields };
   try {
     const { user } = await api<{ user: User }>('/api/auth/signup', { method: 'POST', json: data });
     await reloadAs();
     setSession({ userId: user.id, view: user.role });
     return user;
-  } catch (e) { return (e as Error).message; }
+  } catch (e) { return { error: (e as Error).message, fields: ((e as ApiError).fields ?? {}) as FieldErrors }; }
 }
 
 export async function logout() {
@@ -50,9 +51,15 @@ export async function changePassword(current: string, next: string): Promise<str
 
 export function updateProfile(patch: Partial<Pick<User, 'username' | 'email' | 'phone' | 'avatar' | 'name' | 'village' | 'bio'>>): string | null {
   const id = me();
-  if (patch.username !== undefined) {
+  const cur = getDB().users.find(u => u.id === id)!;
+  const changedTo = (k: 'name' | 'email' | 'phone') => patch[k] !== undefined && patch[k] !== cur[k];
+  const bad = (changedTo('name') && checkName(patch.name!)) || (changedTo('email') && checkEmail(patch.email!)) || (changedTo('phone') && checkPhone(patch.phone!));
+  if (bad) return bad;
+  if (changedTo('phone')) patch.phone = normalizePhone(patch.phone!)!;
+  if (patch.username !== undefined && patch.username.trim() !== cur.username) {
     const name = patch.username.trim();
-    if (name.length < 3) return 'Username needs at least 3 characters.';
+    const m = checkUsername(name);
+    if (m) return m;
     if (getDB().users.some(u => u.id !== id && u.username.toLowerCase() === name.toLowerCase())) return 'That username is taken.';
     patch.username = name;
   }
@@ -284,4 +291,9 @@ export function orderGoods(items: { id: string; qty: number }[], address: string
     }
   });
   return out;
+}
+
+// ---- photos ----
+export function addPlacePhoto(placeId: string, url: string) {
+  mutate(d => { const p = d.places.find(x => x.id === placeId); if (p) p.photos = [...(p.photos ?? []), url]; });
 }

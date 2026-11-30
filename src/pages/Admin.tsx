@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PayBadge } from './Pay';
+import { useTracks } from '../components/AdminMusic';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDB } from '../data/store';
 import { setOrderStatus, setPriority, setTakenDown, switchView } from '../data/actions';
@@ -26,6 +28,7 @@ function Overview() {
     { to: '/admin/moderate?tab=posts', icon: 'comment', title: 'User posts', sub: `${db.posts.filter(p => p.kind === 'post').length} posts`, tone: 'tone-glacier' },
     { to: '/admin/moderate?tab=listings', icon: 'store', title: 'Listings', sub: 'Stays, taxis, guides, activities, goods', tone: 'tone-thepang' },
   ];
+  const tracks = useTracks();
   return (
     <div className="page">
       <section className="admin-head">
@@ -44,6 +47,9 @@ function Overview() {
         {cards.map(c => (
           <Link key={c.to} to={c.to} className={'config-card ' + c.tone}><Icon name={c.icon} size={26} /><strong>{c.title}</strong><small>{c.sub}</small></Link>
         ))}
+        <Link to="/admin/music" className="config-card tone-radio">
+          <Icon name="music" size={26} /><strong>Valley Radio music</strong><small>Managed in Music · {tracks.length} uploaded track{tracks.length === 1 ? '' : 's'}</small>
+        </Link>
       </div>
       <section className="section">
         <h3 className="sub">See what others see</h3>
@@ -92,6 +98,7 @@ function AdminOrder({ o }: { o: Order }) {
       </div>
       <div className="order-side">
         <b>{inr(o.amount)}</b>
+        <PayBadge o={o} />
         <select className={'pill s-' + o.status} value={o.status} onChange={e => { setOrderStatus(o.id, e.target.value as Order['status']); toast('Status updated'); }} aria-label="Order status">
           {['placed', 'confirmed', 'completed', 'cancelled'].map(s => <option key={s}>{s}</option>)}
         </select>

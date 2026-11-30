@@ -6,6 +6,10 @@ import './desktop.css';
 import './radio.css';
 import './lungta.css';
 import './motion.css';
+import './features.css';
+import './animate.css';
+import './mobile.css';
+import './motion';
 import App from './App';
 import { boot } from './data/store';
 

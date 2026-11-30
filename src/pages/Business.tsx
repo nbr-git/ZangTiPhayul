@@ -1,4 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Cover, PhotoPicker } from '../components/Photo';
+import { PayBadge } from './Pay';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { uid, useDB, useSession } from '../data/store';
 import {
@@ -94,10 +96,10 @@ function Dashboard() {
 
       <div className="dash-side">
       <ListingGroup title="Guide profiles" items={guides.map(g => ({ edit: `/business/edit/guide/${g.id}`, id: g.id, title: g.name, sub: g.specialties.join(', '), down: g.takenDown }))} />
-      <ListingGroup title="Adventure activities" items={acts.map(a => ({ edit: `/business/edit/activity/${a.id}`, id: a.id, title: a.title, sub: `${fmtDate(a.nextDate)} · ${a.booked}/${a.slots} booked`, down: a.takenDown, scene: a.scene }))} />
-      <ListingGroup title="Events" items={events.map(e => ({ edit: `/business/edit/event/${e.id}`, id: e.id, title: e.title, sub: `${fmtDate(e.date)} · ${e.attendees.length} signed up`, down: e.takenDown, scene: e.scene }))} />
-      <ListingGroup title="Products" items={goods.map(g => ({ edit: `/business/edit/product/${g.id}`, id: g.id, title: g.name, sub: `${inr(g.price)} · ${g.stock} in stock`, down: g.takenDown, scene: g.scene }))} />
-      <ListingGroup title="Ads & posts" items={ads.map(p => ({ edit: `/business/edit/ad/${p.id}`, id: p.id, title: p.title ?? p.text.slice(0, 40), sub: `${p.kind} · ${p.likes.length} likes · ${p.comments.length} comments`, down: p.takenDown, scene: p.scene }))} />
+      <ListingGroup title="Adventure activities" items={acts.map(a => ({ edit: `/business/edit/activity/${a.id}`, id: a.id, title: a.title, sub: `${fmtDate(a.nextDate)} · ${a.booked}/${a.slots} booked`, down: a.takenDown, scene: a.scene, photos: a.photos }))} />
+      <ListingGroup title="Events" items={events.map(e => ({ edit: `/business/edit/event/${e.id}`, id: e.id, title: e.title, sub: `${fmtDate(e.date)} · ${e.attendees.length} signed up`, down: e.takenDown, scene: e.scene, photos: e.photos }))} />
+      <ListingGroup title="Products" items={goods.map(g => ({ edit: `/business/edit/product/${g.id}`, id: g.id, title: g.name, sub: `${inr(g.price)} · ${g.stock} in stock`, down: g.takenDown, scene: g.scene, photos: g.photos }))} />
+      <ListingGroup title="Ads & posts" items={ads.map(p => ({ edit: `/business/edit/ad/${p.id}`, id: p.id, title: p.title ?? p.text.slice(0, 40), sub: `${p.kind} · ${p.likes.length} likes · ${p.comments.length} comments`, down: p.takenDown, scene: p.scene, photos: p.image ? [p.image] : undefined }))} />
       </div>
       </div>
       {session && <p className="muted small center">Tip: use the view switch at the top to see the app as a traveller.</p>}
@@ -119,7 +121,7 @@ function EditLink({ to, label }: { to: string; label: string }) {
   return <Link to={to} className="btn ghost small edit-btn" aria-label={'Edit ' + label}><Icon name="edit" size={16} /> Edit</Link>;
 }
 
-function ListingGroup({ title, items }: { title: string; items: { id: string; edit: string; title: string; sub: string; down?: boolean; scene?: Scene }[] }) {
+function ListingGroup({ title, items }: { title: string; items: { id: string; edit: string; title: string; sub: string; down?: boolean; scene?: Scene; photos?: string[] }[] }) {
   if (!items.length) return null;
   return (
     <section className="section">
@@ -127,7 +129,7 @@ function ListingGroup({ title, items }: { title: string; items: { id: string; ed
       <ul className="mini-list">
         {items.map(i => (
           <li key={i.id}>
-            {i.scene && <span className="thumb"><Art scene={i.scene} seed={i.id} /></span>}
+            {i.scene && <span className="thumb"><Cover item={{ id: i.id, scene: i.scene, photos: i.photos }} /></span>}
             <span className="grow"><strong>{i.title}</strong><small>{i.sub}</small></span>
             {i.down && <span className="pill s-cancelled">Taken down</span>}
             <EditLink to={i.edit} label={i.title} />
@@ -233,7 +235,7 @@ function ProductForm({ existing }: { existing?: Good }) {
   const done = useDone('/business', existing ? 'Product updated' : 'Product listed in the shop');
   const [f, setF] = useState({
     name: existing?.name ?? '', category: existing?.category ?? 'Clothing' as Good['category'],
-    price: existing?.price ?? 1000, stock: existing?.stock ?? 10, description: existing?.description ?? '',
+    price: existing?.price ?? 1000, stock: existing?.stock ?? 10, description: existing?.description ?? '', photos: existing?.photos ?? [] as string[],
   });
   return (
     <Form cta={existing ? 'Save changes' : 'List product'} onSubmit={() => {
@@ -249,6 +251,7 @@ function ProductForm({ existing }: { existing?: Good }) {
         <label>Stock<input type="number" min={0} value={f.stock} onChange={e => setF({ ...f, stock: +e.target.value })} /></label>
       </div>
       <label>Description<textarea rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></label>
+      <PhotoPicker value={f.photos} onChange={photos => setF({ ...f, photos })} />
     </Form>
   );
 }
@@ -260,6 +263,7 @@ function AdForm({ existing }: { existing?: Post }) {
   const [f, setF] = useState({
     title: existing?.title ?? '', text: existing?.text ?? '', cta: existing?.cta ?? 'Book stays',
     scene: existing?.scene ?? 'peak' as Scene, village: existing?.village ?? homeVillage(me!.village),
+    image: existing?.image,
   });
   return (
     <Form cta={existing ? 'Save changes' : 'Publish ad'} onSubmit={() => {
@@ -268,12 +272,13 @@ function AdForm({ existing }: { existing?: Post }) {
       else createPost({ kind: 'ad', ...data });
       done();
     }}>
-      {!existing?.image && <div className="ad-preview"><Art scene={f.scene} seed={existing?.id ?? (f.title || 'ad')} /><span>{f.title || (isPost ? '' : 'Your headline')}</span></div>}
+      {f.image ? <div className="ad-preview"><img className="cover-photo" src={f.image} alt="" /><span>{f.title || (isPost ? '' : 'Your headline')}</span></div> : <div className="ad-preview"><Art scene={f.scene} seed={existing?.id ?? (f.title || 'ad')} /><span>{f.title || (isPost ? '' : 'Your headline')}</span></div>}
+      <PhotoPicker label="Photo" max={1} value={f.image ? [f.image] : []} onChange={v => setF({ ...f, image: v[0] })} />
       <label>{isPost ? 'Title (optional)' : 'Headline'}<input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required={!isPost} /></label>
       <label>Text<textarea rows={3} value={f.text} onChange={e => setF({ ...f, text: e.target.value })} required /></label>
       <div className="form-grid two">
         {!isPost && <label>Button<select value={f.cta} onChange={e => setF({ ...f, cta: e.target.value })}>{['Book stays', 'See adventures', 'Shop goods', 'See events'].map(c => <option key={c}>{c}</option>)}</select></label>}
-        {!existing?.image && <label>Artwork<select value={f.scene} onChange={e => setF({ ...f, scene: e.target.value as Scene })}>{(['peak', 'village', 'waterfall', 'trek', 'climb', 'lake', 'orchard', 'festival', 'goods'] as Scene[]).map(s => <option key={s}>{s}</option>)}</select></label>}
+        {!f.image && <label>Artwork<select value={f.scene} onChange={e => setF({ ...f, scene: e.target.value as Scene })}>{(['peak', 'village', 'waterfall', 'trek', 'climb', 'lake', 'orchard', 'festival', 'goods'] as Scene[]).map(s => <option key={s}>{s}</option>)}</select></label>}
       </div>
       <VillageSelect value={f.village} onChange={v => setF({ ...f, village: v })} />
     </Form>
@@ -286,13 +291,13 @@ function StayForm({ existing }: { existing?: Stay }) {
   const [f, setF] = useState({
     name: existing?.name ?? '', type: existing?.type ?? 'homestay' as 'hotel' | 'homestay', village: existing?.village ?? 'Sangla',
     price: existing?.pricePerNight ?? 2000, rooms: 3, amenities: existing?.amenities.join(', ') ?? 'Mountain view, Hot water, Home food',
-    description: existing?.description ?? '', phone: existing?.phone ?? me!.phone,
+    description: existing?.description ?? '', phone: existing?.phone ?? me!.phone, photos: existing?.photos ?? [] as string[],
   });
   const [rooms, setRooms] = useState<Room[]>(existing?.rooms ?? []);
   const [newRoom, setNewRoom] = useState('');
   return (
     <Form cta={existing ? 'Save changes' : 'List property'} onSubmit={() => {
-      const base = { name: f.name.trim(), type: f.type, village: f.village, pricePerNight: f.price, amenities: list(f.amenities), description: f.description, phone: f.phone };
+      const base = { name: f.name.trim(), type: f.type, village: f.village, pricePerNight: f.price, amenities: list(f.amenities), description: f.description, phone: f.phone, photos: f.photos };
       if (existing) {
         if (!rooms.length) return toast('Keep at least one room');
         updateStay(existing.id, { ...base, rooms: rooms.map(r => ({ ...r, name: r.name.trim() || 'Room' })) });
@@ -333,6 +338,7 @@ function StayForm({ existing }: { existing?: Stay }) {
       <label>Amenities (comma separated)<input value={f.amenities} onChange={e => setF({ ...f, amenities: e.target.value })} /></label>
       <label>Phone<input type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required /></label>
       <label>Description<textarea rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></label>
+      <PhotoPicker value={f.photos} onChange={photos => setF({ ...f, photos })} />
     </Form>
   );
 }
@@ -343,7 +349,7 @@ function TaxiForm({ existing }: { existing?: Taxi }) {
   const [f, setF] = useState({
     driverName: existing?.driverName ?? me!.name, vehicle: existing?.vehicle ?? 'Mahindra Bolero', plate: existing?.plate ?? 'HP-25-',
     seats: existing?.seats ?? 7, perKm: existing?.perKm ?? 22, phone: existing?.phone ?? me!.phone,
-    village: existing?.village ?? 'Reckong Peo', languages: existing?.languages.join(', ') ?? 'Hindi, Kinnauri',
+    village: existing?.village ?? 'Reckong Peo', languages: existing?.languages.join(', ') ?? 'Hindi, Kinnauri', photos: existing?.photos ?? [] as string[],
   });
   return (
     <Form cta={existing ? 'Save changes' : 'List my taxi'} onSubmit={() => {
@@ -361,6 +367,7 @@ function TaxiForm({ existing }: { existing?: Taxi }) {
       <VillageSelect value={f.village} onChange={v => setF({ ...f, village: v })} />
       <label>Phone<input type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required /></label>
       <label>Languages<input value={f.languages} onChange={e => setF({ ...f, languages: e.target.value })} /></label>
+      <PhotoPicker label="Car photos" value={f.photos} onChange={photos => setF({ ...f, photos })} />
     </Form>
   );
 }
@@ -371,7 +378,7 @@ function GuideForm({ existing }: { existing?: Guide }) {
   const [f, setF] = useState({
     name: existing?.name ?? me!.name, village: existing?.village ?? 'Sangla',
     specialties: existing?.specialties.join(', ') ?? 'Kinner Kailash parikrama, Day hikes', languages: existing?.languages.join(', ') ?? 'Hindi, English',
-    years: existing?.years ?? 5, perDay: existing?.perDay ?? 2500, phone: existing?.phone ?? me!.phone, bio: existing?.bio ?? '',
+    years: existing?.years ?? 5, perDay: existing?.perDay ?? 2500, phone: existing?.phone ?? me!.phone, bio: existing?.bio ?? '', photos: existing?.photos ?? [] as string[],
   });
   return (
     <Form cta={existing ? 'Save changes' : 'Publish guide profile'} onSubmit={() => {
@@ -389,6 +396,7 @@ function GuideForm({ existing }: { existing?: Guide }) {
       <label>Languages<input value={f.languages} onChange={e => setF({ ...f, languages: e.target.value })} /></label>
       <label>Phone<input type="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required /></label>
       <label>About you<textarea rows={3} value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} /></label>
+      <PhotoPicker value={f.photos} onChange={photos => setF({ ...f, photos })} />
     </Form>
   );
 }
@@ -411,7 +419,7 @@ function EventForm({ existingEvent, existingActivity }: { existingEvent?: EventI
     description: e0?.description ?? a0?.description ?? '', price: e0?.price ?? a0?.price ?? 0,
     capacity: e0?.capacity ?? 50, kind: e0?.kind ?? 'event' as EventItem['kind'],
     type: a0?.type ?? 'trek' as ActivityType, difficulty: a0?.difficulty ?? 'Moderate' as Activity['difficulty'],
-    days: a0?.days ?? 1, slots: a0?.slots ?? 10,
+    days: a0?.days ?? 1, slots: a0?.slots ?? 10, photos: e0?.photos ?? a0?.photos ?? [] as string[],
   });
   const keepHour = (orig: number | undefined, fallback: number) => fromDateInput(f.date, orig ? new Date(orig).getHours() : fallback);
   return (
@@ -424,13 +432,13 @@ function EventForm({ existingEvent, existingActivity }: { existingEvent?: EventI
       )}
       <Form cta={editing ? 'Save changes' : mode === 'event' ? 'Publish event' : 'Publish activity'} onSubmit={() => {
         if (mode === 'event') {
-          const data = { title: f.title.trim(), kind: f.kind, village: f.village, date: keepHour(e0?.date, 11), description: f.description, price: f.price, capacity: f.capacity || undefined };
+          const data = { title: f.title.trim(), kind: f.kind, village: f.village, date: keepHour(e0?.date, 11), description: f.description, price: f.price, capacity: f.capacity || undefined, photos: f.photos };
           if (e0) {
             if (data.capacity && data.capacity < e0.attendees.length) return toast(`${e0.attendees.length} people have already signed up`);
             updateEvent(e0.id, data);
           } else addEvent({ ...data, scene: f.kind === 'adventure' ? 'trek' : 'festival' });
         } else {
-          const data = { title: f.title.trim(), type: f.type, location: (a0 ? f.location.trim() : '') || f.village, difficulty: f.difficulty, days: f.days, price: f.price, nextDate: keepHour(a0?.nextDate, 7), slots: f.slots, description: f.description, scene: SCENE_FOR[f.type] };
+          const data = { title: f.title.trim(), type: f.type, location: (a0 ? f.location.trim() : '') || f.village, difficulty: f.difficulty, days: f.days, price: f.price, nextDate: keepHour(a0?.nextDate, 7), slots: f.slots, description: f.description, scene: SCENE_FOR[f.type], photos: f.photos };
           if (a0) {
             if (f.slots < a0.booked) return toast(`${a0.booked} slots are already booked`);
             updateActivity(a0.id, data);
@@ -466,6 +474,7 @@ function EventForm({ existingEvent, existingActivity }: { existingEvent?: EventI
           <small className="muted">Travellers who already signed up will see the new title and date in their history.</small>
         )}
         <label>Description<textarea rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></label>
+        <PhotoPicker value={f.photos} onChange={photos => setF({ ...f, photos })} />
       </Form>
     </>
   );
@@ -497,6 +506,7 @@ function OrdersInner() {
               <div className="order-side">
                 <b>{inr(o.amount)}</b>
                 <span className={'pill s-' + o.status}>{o.status}</span>
+                <PayBadge o={o} />
                 {o.status === 'placed' && <button className="btn small primary" onClick={() => { setOrderStatus(o.id, 'confirmed'); toast('Confirmed'); }}>Confirm</button>}
                 {o.status === 'confirmed' && <button className="btn small ghost" onClick={() => { setOrderStatus(o.id, 'completed'); toast('Marked complete'); }}>Complete</button>}
                 {buyer && <Link className="link-btn" to={'/inbox/' + buyer.id}>Message</Link>}

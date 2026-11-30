@@ -1,5 +1,7 @@
 import type { User } from '../src/data/types.ts';
 import type { Coll, Rec } from './db.ts';
+import { allOf } from './db.ts';
+import { checkEmail, checkName, checkPhone, checkUsername } from '../src/data/validate.ts';
 
 const OWNER: Partial<Record<Coll, string>> = {
   posts: 'authorId', stays: 'ownerId', taxis: 'ownerId', guides: 'ownerId', activities: 'ownerId', events: 'ownerId', goods: 'ownerId', rides: 'hostId',
@@ -45,6 +47,10 @@ export function authorize(actor: User | null, coll: Coll, before: Rec | null, af
     if (!before || !after) return deny('Accounts are created and removed through sign-up only.');
     const k = changed(before, after);
     if (k.includes('id') || k.includes('role') || k.includes('passwordHash')) return deny();
+    const bad = (k.includes('name') && checkName(String(after.name ?? ''))) || (k.includes('username') && checkUsername(String(after.username ?? '')))
+      || (k.includes('email') && checkEmail(String(after.email ?? ''))) || (k.includes('phone') && checkPhone(String(after.phone ?? '')));
+    if (bad) return deny(bad);
+    if (k.includes('username') && allOf('users').some(u => u.id !== after.id && String(u.username).toLowerCase() === String(after.username).trim().toLowerCase())) return deny('That username is taken.');
     if (before.id === me || admin) return null;
     return only(k, ['friends']) && selfToggled(before.friends, after.friends, me) ? null : deny();
   }

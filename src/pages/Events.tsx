@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { Cover } from '../components/Photo';
 import { useDB, useSession } from '../data/store';
 import { toggleEventSignup } from '../data/actions';
 import type { Attachment, EventItem } from '../data/types';
-import Art from '../components/Art';
 import { ShareSheet, useGuard } from '../components/social';
 import { Empty, Icon, daysUntil, fmtDate, inr, toast } from '../components/ui';
 import { useHashScroll } from './Adventures';
@@ -33,7 +33,7 @@ export default function Events() {
             <article key={e.id} id={e.id} className="event-card">
               <div className="event-date"><b>{new Date(e.date).getDate()}</b><span>{fmtDate(e.date, { month: 'short' })}</span><small>{fmtDate(e.date, { weekday: 'short' })}</small></div>
               <div className="event-main">
-                <div className="event-art"><Art scene={e.scene} seed={e.id} /><span className="tag on-art">{e.kind}</span></div>
+                <div className="event-art"><Cover item={e} /><span className="tag on-art">{e.kind}</span></div>
                 <h3>{e.title}</h3>
                 <small><Icon name="pin" size={12} /> {e.village} · {daysUntil(e.date)} · by {host?.name}</small>
                 <p>{e.description}</p>

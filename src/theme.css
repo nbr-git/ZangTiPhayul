@@ -201,3 +201,10 @@ input, select, textarea { border-radius: 8px; border-color: #d6c9b3; }
 .auth-card { margin-top: -24px; }
 .wx-hero > div { background: linear-gradient(90deg, rgba(10,18,32,.78) 0%, rgba(10,18,32,.35) 60%, transparent), linear-gradient(transparent 40%, rgba(10,18,32,.6)); }
 .wx-hero p { max-width: 72%; }
+.wx-source { margin: 4px 0 12px; padding: 8px 12px; border-radius: 8px; background: #eef4f7; color: #24404f; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wx-source.model { background: #fbefd9; color: #5a3a12; border-left: 4px solid var(--brass); }
+.wx-source .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f8a4f; box-shadow: 0 0 0 3px rgba(47,138,79,.2); }
+.locate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 12px; }
+.locate-row .inline-select { margin: 0; }
+.locate-row .dist-source { flex-basis: 100%; }
+.gps-on { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; color: var(--timber-d); }

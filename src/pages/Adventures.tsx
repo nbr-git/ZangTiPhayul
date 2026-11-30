@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { celebrate } from '../motion';
+import { Cover } from '../components/Photo';
+import { startCheckout } from './Pay';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDB } from '../data/store';
 import { bookActivity } from '../data/actions';
 import type { Activity, ActivityType, Attachment } from '../data/types';
-import Art from '../components/Art';
 import { ShareSheet, useGuard } from '../components/social';
 import { Avatar, Empty, Icon, Sheet, fmtDate, inr, toast } from '../components/ui';
 
@@ -51,7 +53,7 @@ export default function Adventures() {
             return (
               <article key={a.id} id={a.id} className="activity">
                 <div className="activity-art">
-                  <Art scene={a.scene} seed={a.id} />
+                  <Cover item={a} />
                   <span className={'diff d-' + a.difficulty.toLowerCase()}>{a.difficulty}</span>
                 </div>
                 <div className="activity-body">
@@ -105,6 +107,7 @@ export default function Adventures() {
 
 function BookActivity({ act, onClose }: { act: Activity | null; onClose: () => void }) {
   const [people, setPeople] = useState(1);
+  const nav = useNavigate();
   if (!act) return null;
   return (
     <Sheet open onClose={onClose} title={act.title}>
@@ -115,8 +118,15 @@ function BookActivity({ act, onClose }: { act: Activity | null; onClose: () => v
         <button onClick={() => setPeople(p => Math.min(act.slots - act.booked, p + 1))} aria-label="More people">+</button>
       </div>
       <p className="fare">Total <b>{inr(people * act.price)}</b></p>
-      <button className="btn primary block" onClick={() => {
+      <button className="btn primary block" onClick={async () => {
         const r = bookActivity(act.id, people);
+        if (typeof r === 'string') { toast(r); return; }
+        celebrate(); toast('Booked!'); onClose();
+        const e = await startCheckout([r.id], nav); if (e) toast(e);
+      }}>Book & pay {inr(people * act.price)} · test</button>
+      <button className="btn ghost block" onClick={() => {
+        const r = bookActivity(act.id, people);
+        if (typeof r !== 'string') celebrate();
         toast(typeof r === 'string' ? r : 'Booked! See History');
         if (typeof r !== 'string') onClose();
       }}>Confirm booking</button>

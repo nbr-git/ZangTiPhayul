@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { uploadImage } from '../components/Photo';
 import { Lungta } from '../components/Lungta';
 import { Link } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
@@ -7,7 +8,7 @@ import type { Attachment, Scene } from '../data/types';
 import Art from '../components/Art';
 import { CATEGORIES } from '../components/categories';
 import { PostCard, ShareSheet } from '../components/social';
-import { Avatar, Empty, Icon, daysUntil, resizeImage, toast } from '../components/ui';
+import { Avatar, Empty, Icon, daysUntil, toast } from '../components/ui';
 import { VILLAGE_NAMES } from '../data/geo';
 import { SnowBanner } from './Weather';
 import { RadioCard } from '../components/Radio';
@@ -96,7 +97,7 @@ export function Composer() {
         {!image && <select value={scene} onChange={e => setScene(e.target.value as Scene)} aria-label="Cover art">
           {scenes.map(s => <option key={s} value={s}>{s}</option>)}
         </select>}
-        <label className="btn ghost small file-btn">Photo<input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) setImage(await resizeImage(f)); }} /></label>
+        <label className="btn ghost small file-btn">Photo<input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { try { setImage(await uploadImage(f)); } catch (x) { toast((x as Error).message); } } }} /></label>
         <button className="btn primary small">Post</button>
       </div>
     </form>

@@ -25,6 +25,7 @@ const cm = s => (s.includes('No snow') ? 0 : parseFloat(s));
 await go('/');
 await page.evaluate(async () => { await fetch('/api/reset', { method: 'POST' }); localStorage.clear(); }); await page.reload(); await page.waitForLoadState('networkidle');
 let featured = [];
+let source = '';
 let ranked = [];
 
 await step('public home shows Snow watch without login', async () => {
@@ -51,7 +52,10 @@ await step('ranking: all villages listed by predicted snow, highest first', asyn
     if (i && r.cm > ranked[i - 1].cm) throw new Error(`${r.name} (${r.cm}) ranked below ${ranked[i - 1].name} (${ranked[i - 1].cm})`);
     if (r.outlook.length < 20) throw new Error('missing outlook for ' + r.name);
   });
-  if (ranked[0].cm <= 0) throw new Error('top village has no snow');
+  source = await page.locator('.wx-source').first().getAttribute('data-source');
+  if (!['open-meteo', 'model'].includes(source)) throw new Error('forecast source not labelled: ' + source);
+  if (source === 'model' && ranked[0].cm <= 0) throw new Error('top village has no snow in the model');
+  console.log('Source:', source);
   console.log('Ranking:', ranked.map(r => `${r.rank}. ${r.name} ${r.cm}cm`).join(', '));
 });
 
@@ -117,14 +121,14 @@ await step('logged-in user sees Weather on home and Explore', async () => {
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.waitForURL(BASE + '/');
   await see('Snow watch');
-  await see(`${ranked[0].name} leads`);
+  await see(ranked[0].cm > 0 ? `${ranked[0].name} leads` : 'No snow forecast at village level');
   await shot('30-user-home-banner');
   await go('/explore');
   await page.getByRole('link', { name: /Snow & Weather/ }).click();
   await page.waitForURL(/\/weather$/);
   await see('Most snow this week');
-  await page.locator('.wx-row', { hasText: ranked[1].name }).click();
-  await page.getByRole('heading', { name: ranked[1].name, level: 1 }).waitFor();
+  await page.locator('.wx-row', { hasText: featured[1].name }).click();
+  await page.getByRole('heading', { name: featured[1].name, level: 1 }).waitFor();
 });
 
 await step('village without a guide is listed but not linked', async () => {

@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { celebrate } from '../motion';
+import { Cover, Gallery } from '../components/Photo';
+import { startCheckout } from './Pay';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { bookStay } from '../data/actions';
 import type { Attachment, Order } from '../data/types';
-import Art from '../components/Art';
 import { ShareSheet, useGuard } from '../components/social';
 import { Empty, Icon, Sheet, fmtDate, fromDateInput, inr, toDateInput, toast } from '../components/ui';
 
@@ -29,7 +31,7 @@ export default function Stays() {
           const free = s.rooms.filter(r => !r.occupied).length;
           return (
             <Link to={'/stays/' + s.id} key={s.id} className="list-card">
-              <Art scene={s.scene} seed={s.id} />
+              <Cover item={s} />
               <div className="list-card-body">
                 <div className="row-between"><span className="tag">{s.type}</span><span className="rating"><Icon name="star" size={14} fill /> {s.rating.toFixed(1)}</span></div>
                 <h3>{s.name}</h3>
@@ -67,13 +69,14 @@ export function StayDetail() {
   return (
     <div className="page detail">
       <div className="detail-hero">
-        <Art scene={stay.scene} seed={stay.id} />
+        <Cover item={stay} />
         <button className="icon-btn floating left" onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button>
         <button className="icon-btn floating right" onClick={() => setShare({ type: 'stay', id: stay.id, title: stay.name })} aria-label="Share"><Icon name="share" /></button>
       </div>
       <div className="detail-body">
         <span className="tag">{stay.type}</span>
         <h1>{stay.name}</h1>
+        <Gallery photos={stay.photos} title={stay.name} />
         <p className="muted"><Icon name="pin" size={14} /> {stay.village} · <Icon name="star" size={14} fill /> {stay.rating.toFixed(1)} · hosted by {owner?.name}</p>
         <p>{stay.description}</p>
         <div className="amenities">{stay.amenities.map(a => <span key={a} className="chip static">{a}</span>)}</div>
@@ -106,7 +109,7 @@ export function StayDetail() {
         <div><b>{inr(total)}</b><small>{nights} night{nights > 1 ? 's' : ''} · {room ? room.name : 'pick a room'}</small></div>
         <button className="btn primary" disabled={!room} onClick={() => guard(() => {
           const o = bookStay(stay.id, room!.id, fromDateInput(checkIn, 14), nights);
-          setDone(o); setRoomId(''); toast('Room booked');
+          setDone(o); setRoomId(''); celebrate(); toast('Room booked');
         })}>Book room</button>
       </div>
       <Sheet open={!!done} onClose={() => setDone(null)} title="Booking placed">
@@ -115,8 +118,9 @@ export function StayDetail() {
           <h3>{done.title}</h3>
           <p>{done.detail}</p>
           <p className="muted">{fmtDate(done.serviceDate, { weekday: 'short', day: 'numeric', month: 'short' })} → {fmtDate(done.endDate!, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-          <b>{inr(done.amount)}</b> <small className="muted">pay at the property</small>
-          <Link to="/history" className="btn primary block">View in my bookings</Link>
+          <b>{inr(done.amount)}</b>
+          <button className="btn primary block" onClick={async () => { const e = await startCheckout([done.id], nav); if (e) toast(e); }}>Pay now {inr(done.amount)} · test payment</button>
+          <Link to="/history" className="btn ghost block">Pay at the property</Link>
         </div>}
       </Sheet>
       <ShareSheet item={share} open={!!share} onClose={() => setShare(null)} />

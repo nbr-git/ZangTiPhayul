@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { celebrate } from '../motion';
+import { Cover, Gallery } from '../components/Photo';
+import { startCheckout } from './Pay';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { orderGoods } from '../data/actions';
 import type { Attachment, Good } from '../data/types';
-import Art from '../components/Art';
 import { ShareSheet, useGuard } from '../components/social';
 import { Empty, Icon, Sheet, inr, toast } from '../components/ui';
 import { useHashScroll } from './Adventures';
@@ -20,6 +22,8 @@ export default function Shop() {
   const [view, setView] = useState<Good | null>(null);
   const [share, setShare] = useState<Attachment | null>(null);
   const [address, setAddress] = useState('');
+  const [payNow, setPayNow] = useState(true);
+  const nav = useNavigate();
   useHashScroll();
   const goods = db.goods.filter(g => !g.takenDown && (cat === 'All' || g.category === cat));
   const items = Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => ({ g: db.goods.find(x => x.id === id)!, qty })).filter(x => x.g);
@@ -42,7 +46,7 @@ export default function Shop() {
       <div className="goods-grid">
         {goods.map(g => (
           <article key={g.id} id={g.id} className="good">
-            <button className="good-art" onClick={() => setView(g)} aria-label={'View ' + g.name}><Art scene={g.scene} seed={g.id} /></button>
+            <button className="good-art" onClick={() => setView(g)} aria-label={'View ' + g.name}><Cover item={g} /></button>
             <div className="good-body">
               <strong>{g.name}</strong>
               <small>{db.users.find(u => u.id === g.ownerId)?.name}</small>
@@ -64,7 +68,8 @@ export default function Shop() {
 
       <Sheet open={!!view} onClose={() => setView(null)} title={view?.name}>
         {view && <>
-          <div className="sheet-art"><Art scene={view.scene} seed={view.id} /></div>
+          <div className="sheet-art"><Cover item={view} /></div>
+          <Gallery photos={view.photos} title={view.name} />
           <p>{view.description}</p>
           <p className="muted small">{view.category} · {view.stock} in stock</p>
           <div className="row">
@@ -88,11 +93,17 @@ export default function Shop() {
           ))}
         </ul>
         <label className="block-label">Deliver to<textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} placeholder="Address, or leave blank to pick up in Kalpa" /></label>
-        <p className="fare">Total <b>{inr(total)}</b> · cash/UPI on delivery</p>
-        <button className="btn primary block" disabled={!me || items.length === 0} onClick={() => {
+        <fieldset className="pay-choice">
+          <legend>Payment</legend>
+          <label><input type="radio" name="pay" checked={payNow} onChange={() => setPayNow(true)} /> Pay now by card <small>(test payment)</small></label>
+          <label><input type="radio" name="pay" checked={!payNow} onChange={() => setPayNow(false)} /> Cash / UPI on delivery</label>
+        </fieldset>
+        <p className="fare">Total <b>{inr(total)}</b></p>
+        <button className="btn primary block" disabled={!me || items.length === 0} onClick={async () => {
           const placed = orderGoods(items.map(x => ({ id: x.g.id, qty: x.qty })), address.trim());
-          setCart({}); setCheckout(false); toast(`${placed.length} order${placed.length > 1 ? 's' : ''} placed`);
-        }}>Place order</button>
+          setCart({}); setCheckout(false); celebrate(); toast(`${placed.length} order${placed.length > 1 ? 's' : ''} placed`);
+          if (payNow && placed.length) { const e = await startCheckout(placed.map(o => o.id), nav); if (e) toast(e); }
+        }}>{payNow ? `Place order & pay ${inr(total)}` : 'Place order'}</button>
         <Link to="/history" className="btn ghost block" onClick={() => setCheckout(false)}>My orders</Link>
       </Sheet>
       <ShareSheet item={share} open={!!share} onClose={() => setShare(null)} />

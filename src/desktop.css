@@ -212,3 +212,19 @@
   .hero h1 { font-size: 2.5rem; }
   .config-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Home tiles on desktop: taller, and an odd last tile spans the row, so the category block has no empty slot. Phones are untouched. */
+@media (min-width: 1024px) {
+  .home-cols .cat-stack { grid-auto-rows: minmax(132px, auto); }
+  .home-cols .cat-wide { height: auto; }
+  .home-cols .cat-wide-copy { padding: 0 22px; gap: 14px; }
+  .home-cols .cat-wide-copy strong { font-size: 1.35rem; }
+  .home-cols .cat-wide-copy small { font-size: .92rem; }
+  .landing .cat-card, .landing .cat-card:first-child { height: 250px; }
+}
+@media (min-width: 1280px) {
+  .home-cols .cat-stack { grid-auto-rows: minmax(196px, auto); gap: 16px; }
+  .home-cols .cat-wide:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .home-cols .cat-wide-copy strong { font-size: 1.5rem; }
+  .landing .cat-card, .landing .cat-card:first-child { height: 270px; }
+}

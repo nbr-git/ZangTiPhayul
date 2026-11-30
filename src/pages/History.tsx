@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { PayBadge, startCheckout } from './Pay';
 import { Link } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { setOrderStatus } from '../data/actions';
@@ -49,6 +51,8 @@ function HistoryInner() {
 }
 
 function OrderRow({ o, upcoming }: { o: Order; upcoming?: boolean }) {
+  const nav = useNavigate();
+  const canPay = o.amount > 0 && o.status !== 'cancelled' && o.payment?.status !== 'paid';
   return (
     <li className={'order t-' + o.type}>
       <span className="order-icon"><Icon name={ICON[o.type]} /></span>
@@ -61,6 +65,8 @@ function OrderRow({ o, upcoming }: { o: Order; upcoming?: boolean }) {
       <div className="order-side">
         <b>{inr(o.amount)}</b>
         <span className={'pill s-' + o.status}>{o.status}</span>
+        <PayBadge o={o} />
+        {canPay && <button className="btn small primary pay-btn" onClick={async () => { const e = await startCheckout([o.id], nav); if (e) toast(e); }}>Pay {inr(o.amount)}</button>}
         {upcoming && o.type !== 'event' && o.status === 'placed' && <button className="link-btn" onClick={() => { setOrderStatus(o.id, 'cancelled'); toast('Cancelled'); }}>Cancel</button>}
       </div>
     </li>

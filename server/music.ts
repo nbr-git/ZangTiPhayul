@@ -64,7 +64,7 @@ export function standinConsentPage(state: string) {
 <form method="get" action="/api/drive/callback"><input type="hidden" name="state" value="${esc(state)}"><input type="hidden" name="code" value="standin">
 <label>Account name <input name="email" value="admin@zangti.in" style="width:100%;padding:8px;margin:6px 0 14px"></label>
 <button style="padding:12px 18px;background:#b23a26;color:#fff;border:0;border-radius:8px;font-weight:700">Allow</button>
-<a href="/settings?drive=cancelled" style="margin-left:12px">Cancel</a></form></body>`;
+<a href="/admin/music?drive=cancelled" style="margin-left:12px">Cancel</a></form></body>`;
 }
 
 async function tokenRequest(body: Record<string, string>) {

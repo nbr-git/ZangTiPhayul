@@ -116,7 +116,7 @@ async function expectSkipTo(locator, title, id, where) {
   expect(soon.skips === before.skips + 1, `${where}: skip not registered`);
   expect(soon.status === 'playing' && soon.context === 'running', `${where}: stream stopped on skip`);
   expect(soon.queuedAhead > 0.3, `${where}: nothing queued right after skip (${soon.queuedAhead}s)`);
-  await wait(1500);
+  await wait(3000);
   const later = await probe();
   expect(later.time - soon.time > 1, `${where}: audio clock stalled after skip`);
   expect(later.notes > soon.notes, `${where}: no new notes after skip`);

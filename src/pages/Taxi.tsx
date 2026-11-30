@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { celebrate } from '../motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { bookTaxi, joinRide, offerRide, sendMessage } from '../data/actions';
-import { VILLAGE_NAMES, roadKm } from '../data/geo';
+import { VILLAGE_NAMES } from '../data/geo';
+import { nearestVillage, useGps, useRoadKm } from '../data/distance';
 import type { Taxi } from '../data/types';
 import Art from '../components/Art';
 import { useGuard } from '../components/social';
@@ -20,8 +22,13 @@ export default function TaxiPage() {
   const [book, setBook] = useState<Taxi | null>(null);
   const [offer, setOffer] = useState(false);
 
-  const taxis = db.taxis.filter(t => !t.takenDown)
-    .map(t => ({ t, km: roadKm(here, t.village) }))
+  const gps = useGps();
+  const origin = gps.point ?? here;
+  const pickup = gps.point ? nearestVillage(gps.point).village : here;
+  const listed = db.taxis.filter(t => !t.takenDown);
+  const dist = useRoadKm(origin, listed.map(t => t.village));
+  const taxis = listed
+    .map(t => ({ t, km: dist.km[t.village] ?? 0 }))
     .filter(x => !nearbyOnly || (x.t.available && x.km <= 60))
     .sort((a, b) => Number(b.t.available) - Number(a.t.available) || a.km - b.km);
   const rides = db.rides.filter(r => r.date > Date.now()).sort((a, b) => a.date - b.date);
@@ -43,9 +50,21 @@ export default function TaxiPage() {
             </div>
             <Toggle on={nearbyOnly} onChange={setNearbyOnly} label="Show only available taxis nearby" />
           </div>
-          <label className="inline-select"><Icon name="pin" size={16} /> I'm in
-            <select value={here} onChange={e => setHere(e.target.value)}>{VILLAGE_NAMES.map(v => <option key={v}>{v}</option>)}</select>
-          </label>
+          <div className="locate-row">
+            {gps.state === 'on' && gps.point ? (
+              <p className="gps-on" data-testid="gps-status"><Icon name="pin" size={16} /> Using your location{gps.point.accuracy ? ` (±${gps.point.accuracy} m)` : ''} · near {pickup}
+                <button className="link-btn" onClick={gps.stop}>Use village instead</button></p>
+            ) : (
+              <>
+                <label className="inline-select"><Icon name="pin" size={16} /> I'm in
+                  <select value={here} onChange={e => setHere(e.target.value)}>{VILLAGE_NAMES.map(v => <option key={v}>{v}</option>)}</select>
+                </label>
+                <button className="btn ghost small" onClick={gps.request} disabled={gps.state === 'asking'}><Icon name="compass" size={16} /> {gps.state === 'asking' ? 'Locating…' : 'Use my location'}</button>
+              </>
+            )}
+            {(gps.state === 'denied' || gps.state === 'unavailable') && <small className="muted" data-testid="gps-status">{gps.state === 'denied' ? 'Location permission was declined, so distances are from the village you pick.' : 'Location is unavailable on this device; pick your village.'}</small>}
+            <small className="muted dist-source" data-source={dist.source}>{dist.source === 'osrm' ? 'Road distances by OSRM routing over OpenStreetMap roads.' : 'Road distances from our Kinnaur road network (live routing unavailable).'}</small>
+          </div>
           {taxis.length === 0 && <Empty icon="car" title="No drivers on duty nearby">Switch the toggle off to see all drivers, or try ride share.</Empty>}
           <div className="card-list">
             {taxis.map(({ t, km }) => (
@@ -82,7 +101,7 @@ export default function TaxiPage() {
               return (
                 <article key={r.id} className="ride">
                   <div className="ride-route"><span>{r.from}</span><i /><span>{r.to}</span></div>
-                  <small className="muted">{fmtDateTime(r.date)} · ~{roadKm(r.from, r.to)} km · {r.note}</small>
+                  <small className="muted">{fmtDateTime(r.date)} · <RideKm from={r.from} to={r.to} /> · {r.note}</small>
                   <div className="row-between">
                     <span className="host"><Avatar user={host} size={28} /> {host?.name}</span>
                     <b>{inr(r.pricePerSeat)}<small>/seat</small></b>
@@ -93,6 +112,7 @@ export default function TaxiPage() {
                   </div>
                   <button className="btn primary small block" disabled={mine || left === 0 || me?.id === r.hostId} onClick={() => guard(() => {
                     const res = joinRide(r.id);
+                    if (typeof res !== 'string') celebrate();
                     toast(typeof res === 'string' ? res : 'Seat reserved — see History');
                   })}>{mine ? 'You\'re riding' : me?.id === r.hostId ? 'Your ride' : left === 0 ? 'Full' : 'Reserve a seat'}</button>
                 </article>
@@ -119,17 +139,23 @@ export default function TaxiPage() {
         )}
       </Sheet>
 
-      <BookTaxiSheet taxi={book} from={here} onClose={() => setBook(null)} />
+      <BookTaxiSheet taxi={book} from={pickup} onClose={() => setBook(null)} />
       <OfferRideSheet open={offer} onClose={() => setOffer(false)} />
     </div>
   );
 }
 
+function RideKm({ from, to }: { from: string; to: string }) {
+  const { km } = useRoadKm(from, [to]);
+  return <>~{km[to] ?? 0} km</>;
+}
+
 function BookTaxiSheet({ taxi, from, onClose }: { taxi: Taxi | null; from: string; onClose: () => void }) {
   const [to, setTo] = useState('Chitkul');
   const [date, setDate] = useState(toDateInput(Date.now() + 86400000));
+  const { km: kms, source } = useRoadKm(from, [to]);
   if (!taxi) return null;
-  const km = roadKm(from, to);
+  const km = kms[to] ?? 0;
   const fare = Math.max(500, km * taxi.perKm);
   return (
     <Sheet open onClose={onClose} title={`Book ${taxi.driverName}`}>
@@ -138,8 +164,8 @@ function BookTaxiSheet({ taxi, from, onClose }: { taxi: Taxi | null; from: strin
         <label>To<select value={to} onChange={e => setTo(e.target.value)}>{VILLAGE_NAMES.filter(v => v !== from).map(v => <option key={v}>{v}</option>)}</select></label>
         <label>Date<input type="date" value={date} min={toDateInput(Date.now())} onChange={e => setDate(e.target.value)} /></label>
       </div>
-      <p className="fare">~{km} km · estimated fare <b>{inr(fare)}</b></p>
-      <button className="btn primary block" onClick={() => { bookTaxi(taxi.id, from, to, km, fromDateInput(date, 8)); toast('Taxi requested — see History'); onClose(); }}>Request this taxi</button>
+      <p className="fare">~{km} km by road{source === 'osrm' ? '' : ' (estimate)'} · estimated fare <b>{inr(fare)}</b></p>
+      <button className="btn primary block" onClick={() => { bookTaxi(taxi.id, from, to, km, fromDateInput(date, 8)); celebrate(); toast('Taxi requested — see History'); onClose(); }}>Request this taxi</button>
     </Sheet>
   );
 }

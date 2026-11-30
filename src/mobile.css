@@ -1,0 +1,21 @@
+/* Phone widths (below the 1024px desktop layout): keep chrome and decoration light so content and actions stay clear.
+   The desktop layout keeps the richer decoration and motion. Loaded last. */
+@media (max-width: 1023px) {
+  /* one flag string (the band under the top bar) is enough; drop the repeats stacked above titles and greetings */
+  .greet-lungta, .title-lungta { display: none; }
+  .page-title::before, .detail-body h1::before { display: none; }
+  .page-title { margin-top: 2px; }
+  .explore > .kin-border { display: none; }
+
+  /* decorative motion off: flags hang still, mountains stay put, pages swap with a short fade only */
+  .lungta .lungta-flag, .hero-frame .lungta-flag, .wx-hero .lungta-flag, .temple-scene .lungta-flag, .auth-art .lungta-flag { animation: none; }
+  .lungta { animation: none; }
+  .hero-art, .auth-art > svg { animation: none; }
+  .route-view { animation: route-fade 160ms ease-out backwards; }
+  .ripple { display: none; }
+
+  /* place cards: the photo action becomes a compact icon button instead of a text pill over the art */
+  .place-photo-btn { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; top: 8px; right: 8px; background: rgba(30,20,14,.55); }
+  .place-photo-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@keyframes route-fade { from { opacity: 0; } }

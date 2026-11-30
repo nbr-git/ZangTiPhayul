@@ -111,10 +111,10 @@ await step('business signup lands on dashboard', async () => {
   await go('/signup?role=business');
   await page.getByLabel('Business or your name').fill('Sutlej View Homestay');
   await page.getByLabel('Username').fill('sutlej_view');
-  await page.getByLabel('Email').fill('hello@sutlejview.in');
+  await page.getByLabel('Email').fill('sutlej.view@gmail.com');
   await page.getByLabel('Phone').fill('+91 98160 12345');
   await page.getByLabel('Based in').selectOption('Kalpa');
-  await page.getByLabel('Password').fill('kinnaur1');
+  await page.getByLabel('Password').fill('Kinnaur#1');
   await page.getByRole('button', { name: 'Sign up' }).click();
   await page.waitForURL(/\/business$/);
   await see('Nothing listed yet');
@@ -182,9 +182,9 @@ await step('user signup sees home with categories and feed', async () => {
   await go('/signup');
   await page.getByLabel('Full name').fill('Kavya Rao');
   await page.getByLabel('Username').fill('kavya');
-  await page.getByLabel('Email').fill('kavya@example.com');
+  await page.getByLabel('Email').fill('kavya.rao@gmail.com');
   await page.getByLabel('Phone').fill('+91 99000 11111');
-  await page.getByLabel('Password').fill('trek2026');
+  await page.getByLabel('Password').fill('Trek#2026');
   await page.getByRole('button', { name: 'Sign up' }).click();
   await page.waitForURL(BASE + '/');
   await see('Kavya, where to today');
@@ -277,7 +277,7 @@ await step('book a homestay room', async () => {
   await see('Booking placed');
   await see('3 nights');
   await shot('51-stay-booked');
-  await page.getByRole('link', { name: 'View in my bookings' }).click();
+  await page.getByRole('link', { name: 'Pay at the property' }).click();
   await page.waitForURL(/\/history/);
 });
 
@@ -311,12 +311,12 @@ await step('history shows upcoming bookings and events', async () => {
 await step('settings: edit username, email, phone, password, picture', async () => {
   await go('/settings');
   await page.getByLabel('Username').fill('kavya_treks');
-  await page.getByLabel('Email').fill('kavya.rao@example.com');
+  await page.getByLabel('Email').fill('kavya.treks@outlook.com');
   await page.getByLabel('Phone').fill('+91 99000 22222');
   await page.getByRole('button', { name: 'Save profile' }).click();
   await see('Profile saved');
-  await page.getByLabel('Current password').fill('trek2026');
-  await page.getByLabel('New password').fill('chitkul99');
+  await page.getByLabel('Current password').fill('Trek#2026');
+  await page.getByLabel('New password').fill('Chitkul#99');
   await page.getByRole('button', { name: 'Change password' }).click();
   await see('Password changed');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
@@ -326,7 +326,7 @@ await step('settings: edit username, email, phone, password, picture', async () 
   await logout();
   await go('/login');
   await page.getByLabel('Username').fill('kavya_treks');
-  await page.getByLabel('Password').fill('chitkul99');
+  await page.getByLabel('Password').fill('Chitkul#99');
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.waitForURL(BASE + '/');
   await see('Kavya, where to today');

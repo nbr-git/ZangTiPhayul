@@ -92,7 +92,7 @@ await step('booking on desktop: stay list grid, booking panel beside details, bo
   const dialog = await box('.sheet');
   expect(dialog.y > 10 && dialog.y + dialog.height < 795, 'confirmation should be a centred dialog');
   await shot('05-booked');
-  await page.getByRole('link', { name: 'View in my bookings' }).click();
+  await page.getByRole('link', { name: 'Pay at the property' }).click();
   await page.waitForURL(/\/history/);
   await page.getByText(roomName).first().waitFor();
 });

@@ -2,14 +2,27 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { COLLS, NEWEST_FIRST, bumpRev, delRec, ensureHashes, findUser, getRec, isEmpty, putRec, rev, seed, snapshot, sql, tx, type Coll, type Rec } from './db.ts';
+import { COLLS, NEWEST_FIRST, allOf, bumpRev, delRec, ensureHashes, findUser, getRec, isEmpty, putRec, rev, seed, snapshot, sql, tx, type Coll, type Rec } from './db.ts';
 import { authorize, visible } from './rules.ts';
 import { distances, dropSubscription, forecasts, notify, pushLog, saveSubscription, vapidPublicKey, type Origin } from './services.ts';
 import { chargeTestCard, getPayment, markPaid, provider, startPayment, verifyStripe } from './pay.ts';
 import { MAX_TRACK_BYTES, clearTracks, driveStatus, linkCallback, linkStart, listTracks, removeTrack, standinConsentPage, streamTrack, unlink, uploadTrack } from './music.ts';
 import { hashPassword, verifyPassword } from '../src/data/password.ts';
+import { RESET_MINUTES, checkResetToken, issueResetToken, mailConfigured, outbox, sendResetMail } from './mail.ts';
 import type { Message, Order, User } from '../src/data/types.ts';
+import { checkEmail, checkPassword, normalizePhone, validateSignup } from '../src/data/validate.ts';
 
+/** Forgot-password tells people whether an email has an account, so cap lookups per client to slow enumeration. */
+const forgotHits = new Map<string, number[]>();
+function forgotLimit(req: IncomingMessage) {
+  const key = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
+  const now = Date.now(), recent = (forgotHits.get(key) ?? []).filter(t => now - t < 10 * 60e3);
+  if (recent.length >= (Number(process.env.FORGOT_LIMIT) || 10)) throw new HttpError(429, 'Too many reset requests. Wait a few minutes and try again.');
+  recent.push(now); forgotHits.set(key, recent);
+}
+import { emailDomainProblem } from './email.ts';
+
+const allOfUsers = () => allOf<User>('users');
 const PORT = Number(process.env.PORT ?? 8787);
 const DEV_RESET = process.env.ZANGTI_DEV_RESET === '1';
 const DIST = 'dist';
@@ -18,7 +31,7 @@ if (isEmpty()) seed();
 await ensureHashes();
 
 // ---------- helpers ----------
-class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+class HttpError extends Error { constructor(public status: number, msg: string, public fields?: Record<string, string>) { super(msg); } }
 const json = (res: ServerResponse, status: number, body: unknown, headers: Record<string, string | string[]> = {}) => {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }).end(JSON.stringify(body));
 };
@@ -138,17 +151,19 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   if (p === '/api/auth/signup' && method === 'POST') {
     const d = await readJSON<{ username: string; password: string; name: string; email: string; phone: string; role: string; village?: string }>(req);
     const username = String(d.username ?? '').trim();
-    if (username.length < 3) throw new HttpError(400, 'Username needs at least 3 characters.');
-    if (String(d.password ?? '').length < 4) throw new HttpError(400, 'Password needs at least 4 characters.');
+    const fields: Record<string, string> = { ...validateSignup({ name: String(d.name ?? ''), username, email: String(d.email ?? ''), phone: String(d.phone ?? ''), password: String(d.password ?? '') }) };
+    if (!fields.username && findUser(x => x.username.toLowerCase() === username.toLowerCase())) fields.username = 'That username is taken. Try another.';
+    if (!fields.email) { const m = await emailDomainProblem(String(d.email).trim()); if (m) fields.email = m; }
+    if (Object.keys(fields).length) throw new HttpError(400, Object.values(fields)[0], fields);
     if (d.role !== 'business' && d.role !== 'user') throw new HttpError(400, 'Choose an account type.');
     const passwordHash = await hashPassword(d.password);
     const user: User = {
       id: (d.role === 'business' ? 'b-' : 'u-') + randomBytes(5).toString('hex'), username, passwordHash, role: d.role,
-      name: String(d.name ?? '').trim() || username, email: String(d.email ?? '').trim(), phone: String(d.phone ?? '').trim(),
+      name: String(d.name).trim(), email: String(d.email).trim(), phone: normalizePhone(String(d.phone))!,
       village: d.village, friends: [], createdAt: Date.now(),
     };
     const r = tx(() => {
-      if (findUser(x => x.username.toLowerCase() === username.toLowerCase())) throw new HttpError(409, 'That username is taken.');
+      if (findUser(x => x.username.toLowerCase() === username.toLowerCase())) throw new HttpError(409, 'That username is taken. Try another.', { username: 'That username is taken. Try another.' });
       putRec('users', user as unknown as Rec);
       return bumpRev();
     });
@@ -164,7 +179,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const u = need(me);
     const { current, next } = await readJSON<{ current: string; next: string }>(req);
     if (!(await verifyPassword(String(current ?? ''), u.passwordHash))) throw new HttpError(400, 'Current password is wrong.');
-    if (String(next ?? '').length < 4) throw new HttpError(400, 'Password needs at least 4 characters.');
+    { const m = checkPassword(String(next ?? '')); if (m) throw new HttpError(400, m); }
     const passwordHash = await hashPassword(next);
     tx(() => { putRec('users', { ...u, passwordHash } as unknown as Rec); bumpRev(); });
     return json(res, 200, { ok: true });
@@ -174,10 +189,55 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     return json(res, 200, { taken: !!findUser(x => x.username.toLowerCase() === name && x.id !== me?.id) });
   }
 
+  // ----- forgot password -----
+  if (p === '/api/auth/forgot' && method === 'POST') {
+    const { email } = await readJSON<{ email: string }>(req);
+    const addr = String(email ?? '').trim().toLowerCase();
+    { const m = checkEmail(addr); if (m) throw new HttpError(400, m, { email: m }); }
+    forgotLimit(req);
+    const users = allOfUsers().filter(u => u.email.trim().toLowerCase() === addr);
+    if (!users.length) throw new HttpError(404, 'No ZangTi Fayul account uses that email. Check it for typos, or create an account.', { email: 'No account uses this email.' });
+    const standin: { to: string; from: string; subject: string; link: string; username: string }[] = [];
+    for (const u of users) {
+      const link = `${origin(req)}/reset?token=${issueResetToken(u.id)}`;
+      try {
+        const r = await sendResetMail(u.email, u.name, link);
+        if (r.standin) standin.push({ to: u.email, from: process.env.MAIL_FROM ?? 'ZangTi Fayul <admin@zangti.in>', subject: 'Reset your ZangTi Fayul password', link, username: u.username });
+      } catch (e) { console.error('reset mail failed:', (e as Error).message); throw new HttpError(502, 'Could not send the email right now. Try again in a minute.'); }
+    }
+    return json(res, 200, {
+      message: `A reset link was sent to ${addr}. It works once and expires in ${RESET_MINUTES} minutes.`,
+      mail: mailConfigured() ? 'smtp' : 'local-standin',
+      ...(mailConfigured() ? {} : { standin }),
+    });
+  }
+  if (p === '/api/auth/reset/check' && method === 'GET') {
+    const id = checkResetToken(url.searchParams.get('token') ?? '', false);
+    const u = id ? getRec<User>('users', id) : undefined;
+    if (!u) throw new HttpError(400, 'This reset link is invalid or has expired. Ask for a new one.');
+    return json(res, 200, { username: u.username });
+  }
+  if (p === '/api/auth/reset' && method === 'POST') {
+    const { token, password } = await readJSON<{ token: string; password: string }>(req);
+    { const m = checkPassword(String(password ?? '')); if (m) throw new HttpError(400, m); }
+    const id = checkResetToken(String(token ?? ''), false);
+    const u = id ? getRec<User>('users', id) : undefined;
+    if (!u) throw new HttpError(400, 'This reset link is invalid or has expired. Ask for a new one.');
+    const passwordHash = await hashPassword(password);
+    tx(() => {
+      if (!checkResetToken(String(token), true)) throw new HttpError(400, 'This reset link was already used.');
+      putRec('users', { ...u, passwordHash } as unknown as Rec);
+      sql.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+      bumpRev();
+    });
+    return json(res, 200, { ok: true, username: u.username });
+  }
+  if (p === '/api/mail/outbox' && method === 'GET') { needAdmin(me); return json(res, 200, { configured: mailConfigured(), messages: outbox() }); }
+
   // ----- admin reset -----
   if (p === '/api/reset' && method === 'POST') {
     if (!DEV_RESET) needAdmin(me);
-    seed(); clearTracks(); await ensureHashes();
+    seed(); clearTracks(); forgotHits.clear(); await ensureHashes();
     broadcast(rev(), [], { reset: true });
     return json(res, 200, { ok: true }, { 'set-cookie': clearCookie });
   }
@@ -267,8 +327,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   }
   if (p === '/api/drive/callback' && method === 'GET') {
     needAdmin(me);
-    try { await linkCallback(origin(req), url.searchParams); res.writeHead(302, { location: '/settings?drive=linked' }).end(); }
-    catch (e) { res.writeHead(302, { location: '/settings?drive=error&reason=' + encodeURIComponent((e as Error).message) }).end(); }
+    try { await linkCallback(origin(req), url.searchParams); res.writeHead(302, { location: '/admin/music?drive=linked' }).end(); }
+    catch (e) { res.writeHead(302, { location: '/admin/music?drive=error&reason=' + encodeURIComponent((e as Error).message) }).end(); }
     return;
   }
   if (p === '/api/drive/unlink' && method === 'POST') { needAdmin(me); await unlink(); return json(res, 200, driveStatus()); }
@@ -312,7 +372,7 @@ createServer(async (req, res) => {
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     if (status === 500) console.error(e);
-    if (!res.headersSent) json(res, status, { error: status === 500 ? 'Server error' : (e as Error).message });
+    if (!res.headersSent) json(res, status, { error: status === 500 ? 'Server error' : (e as Error).message, ...(e instanceof HttpError && e.fields ? { fields: e.fields } : {}) });
     else res.end();
   }
 }).listen(PORT, () => console.log(`ZangTi Fayul API on http://localhost:${PORT} (rev ${rev()})${DEV_RESET ? ' [dev reset enabled]' : ''}`));

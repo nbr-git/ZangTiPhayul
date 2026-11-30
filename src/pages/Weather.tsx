@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
 import { Lungta } from '../components/Lungta';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDB } from '../data/store';
-import { SNOW_GUIDES, forecastFor, rankedForecasts, type DayForecast, type GuideItem, type VillageForecast } from '../data/weather';
+import { SNOW_GUIDES, type DayForecast, type GuideItem, type VillageForecast } from '../data/weather';
+import { useForecast, type Forecast } from '../data/forecast';
 import Art from '../components/Art';
 import { Empty, Icon, daysUntil, fmtDate, inr } from '../components/ui';
 
@@ -10,12 +10,19 @@ const FEATURED = 5;
 const SKY_LABEL: Record<DayForecast['sky'], string> = { snow: 'Snow', flurries: 'Flurries', cloudy: 'Cloudy', clear: 'Clear' };
 
 export function useSnowRanking() {
-  const dayKey = new Date().toDateString();
-  return useMemo(() => rankedForecasts(), [dayKey]);
+  return useForecast().forecasts;
 }
 
 export function featuredOf(ranked: VillageForecast[]) {
-  return ranked.filter(f => SNOW_GUIDES[f.village] && f.totalCm > 0).slice(0, FEATURED);
+  return ranked.filter(f => SNOW_GUIDES[f.village]).slice(0, FEATURED);
+}
+
+function SourceNote({ f }: { f: Forecast }) {
+  if (f.loading) return <p className="wx-source small" data-source="loading">Loading the live forecast…</p>;
+  const time = new Date(f.fetchedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  return f.source === 'open-meteo'
+    ? <p className="wx-source live small" data-source="open-meteo"><span className="dot" /> Live forecast from <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> for each village's altitude · updated {time}</p>
+    : <p className="wx-source model small" data-source="model"><b>Modelled estimate, not a live forecast.</b> {f.note ?? ''} Figures come from altitude, valley exposure and the season.</p>;
 }
 
 function Flake({ size = 16 }: { size?: number }) {
@@ -46,20 +53,22 @@ export function SnowBanner() {
   const ranked = useSnowRanking();
   const top = ranked[0];
   if (!top) return null;
+  const dry = top.totalCm <= 0;
   return (
     <Link to="/weather" className="snow-banner" aria-label="Open snow weather outlook">
       <Art scene="village" seed="snow-banner" palette={3} snowy />
       <div>
         <span className="eyebrow">Snow watch · next 7 days</span>
-        <strong>{top.village} leads with ~{top.totalCm} cm</strong>
-        <small>{ranked.slice(1, 3).map(f => `${f.village} ${f.totalCm} cm`).join(' · ')} · see all villages →</small>
+        <strong>{dry ? 'No snow forecast at village level' : `${top.village} leads with ~${top.totalCm} cm`}</strong>
+        <small>{dry ? `Best chance: ${top.village} (${top.peakChance}%)` : ranked.slice(1, 3).map(f => `${f.village} ${f.totalCm} cm`).join(' · ')} · see all villages →</small>
       </div>
     </Link>
   );
 }
 
 export default function WeatherPage() {
-  const ranked = useSnowRanking();
+  const forecast = useForecast();
+  const ranked = forecast.forecasts;
   const featured = featuredOf(ranked);
   const max = Math.max(1, ...ranked.map(f => f.totalCm));
   return (
@@ -75,6 +84,7 @@ export default function WeatherPage() {
 
       <Lungta className="title-lungta" sag={4} size={9} gap={14} />
       <div className="section-head wx-head"><h2>Most snow this week</h2><small className="muted">{fmtDate(Date.now())} – {fmtDate(Date.now() + 6 * 86400000)}</small></div>
+      <SourceNote f={forecast} />
       <div className="featured-snow">
         {featured.map((f, i) => (
           <Link key={f.village} to={'/weather/' + encodeURIComponent(f.village)} className={'snow-card' + (i === 0 ? ' lead' : '')} data-rank={i + 1}>
@@ -109,8 +119,8 @@ export default function WeatherPage() {
         })}
       </ol>
       <p className="wx-note small muted">
-        Indicative outlook modelled from altitude, valley exposure and the season's western disturbances. It is not a live forecast.
-        Before driving, check IMD Shimla and the HP Police road status for NH-5 and the Sangla–Chitkul road.
+        {forecast.source === 'open-meteo' ? 'Snowfall is the forecast total at each village\'s altitude; road advice is our own rule of thumb.' : 'Indicative outlook modelled from altitude, valley exposure and the season\'s western disturbances. It is not a live forecast.'}
+        {' '}Before driving, check IMD Shimla and the HP Police road status for NH-5 and the Sangla–Chitkul road.
       </p>
     </div>
   );
@@ -131,10 +141,11 @@ export function SnowVillage() {
   const name = decodeURIComponent(village);
   const nav = useNavigate();
   const db = useDB();
-  const ranked = useSnowRanking();
+  const forecast = useForecast();
+  const ranked = forecast.forecasts;
   const guide = SNOW_GUIDES[name];
   if (!guide) return <div className="page"><Empty icon="mountain" title="No snow guide for this village yet"><Link to="/weather">Back to the snow outlook</Link></Empty></div>;
-  const f = forecastFor(name);
+  const f = ranked.find(x => x.village === name)!;
   const rank = ranked.findIndex(x => x.village === name) + 1;
   const liveEvents = db.events.filter(e => !e.takenDown && e.village === name && e.date > Date.now()).sort((a, b) => a.date - b.date);
   const liveActs = db.activities.filter(a => !a.takenDown && a.location.includes(name)).sort((a, b) => a.nextDate - b.nextDate);
@@ -154,6 +165,7 @@ export function SnowVillage() {
         <p className="muted">{guide.tagline}</p>
 
         <DayStrip days={f.days} />
+        <SourceNote f={forecast} />
         <div className="wx-outlook"><strong>Outlook</strong><p>{f.outlook}</p><p className="small"><Icon name="car" size={16} /> {f.road}</p></div>
 
         <nav className="chips jump" aria-label="Jump to section">

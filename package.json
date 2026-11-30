@@ -4,8 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --host 0.0.0.0",
+    "api": "tsx watch server/index.ts",
     "build": "tsc -b && vite build",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc -b && tsc -p tsconfig.server.json",
     "lint": "oxlint",
     "preview": "vite preview",
     "verify": "node e2e/verify.mjs",
@@ -14,9 +18,16 @@
     "verify:desktop": "node e2e/desktop.mjs",
     "verify:auth": "node e2e/auth.mjs",
     "verify:radio": "node e2e/radio.mjs",
-    "verify:look": "node e2e/look.mjs"
+    "verify:look": "node e2e/look.mjs",
+    "verify:music": "node e2e/music.mjs",
+    "verify:gaps": "node e2e/gaps.mjs",
+    "verify:motion": "node e2e/motion.mjs",
+    "verify:snow": "node e2e/snow.mjs",
+    "verify:tiles": "node e2e/tiles.mjs",
+    "verify:mobile": "node e2e/mobile.mjs"
   },
   "dependencies": {
+    "nodemailer": "^10.6.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
@@ -25,6 +36,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",

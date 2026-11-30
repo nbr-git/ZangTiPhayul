@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pulse } from '../motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { addComment, deletePost, sendMessage, toggleLike } from '../data/actions';
@@ -100,7 +101,7 @@ export function PostCard({ post, onShare }: { post: Post; onShare: (a: Attachmen
       <p className="post-text">{post.text}</p>
       {post.kind === 'ad' && post.cta && <Link className="btn ghost small cta" to={ctaLink}>{post.cta} →</Link>}
       <footer className="post-actions">
-        <button className={liked ? 'liked' : ''} aria-pressed={liked} onClick={() => guard(() => toggleLike(post.id))}>
+        <button className={liked ? 'liked' : ''} aria-pressed={liked} onClick={e => { const b = e.currentTarget; guard(() => { toggleLike(post.id); pulse(b); }); }}>
           <Icon name="heart" fill={liked} /> {post.likes.length}
         </button>
         <button onClick={() => setOpen(o => !o)} aria-expanded={open}><Icon name="comment" /> {post.comments.length}</button>

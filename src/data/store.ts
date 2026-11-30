@@ -23,7 +23,8 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, msg: string) { super(msg); this.status = status; }
+  fields?: Record<string, string>;
+  constructor(status: number, msg: string, fields?: Record<string, string>) { super(msg); this.status = status; this.fields = fields; }
 }
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
@@ -33,7 +34,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   const body = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
-  if (!r.ok) throw new ApiError(r.status, body?.error ?? `Request failed (${r.status})`);
+  if (!r.ok) throw new ApiError(r.status, body?.error ?? `Request failed (${r.status})`, body?.fields);
   return body as T;
 }
 

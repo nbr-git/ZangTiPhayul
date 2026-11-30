@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import { onMusicChange } from '../data/store';
 
 /*
   ZangTi Valley Radio: one continuous stream of original sample music, synthesised live with Web Audio.
   No recordings are shipped or fetched. Pieces are original compositions in folk-like pentatonic modes,
   rotated seamlessly at bar boundaries so the stream never stops or repeats a gap.
+  Tracks the admin uploads (stored in the admin's Google Drive, or the labelled local stand-in) play first,
+  streamed from our own server through the same volume and analyser chain. No third-party catalogue, no ads.
 */
 
 export interface Piece { id: string; title: string; mood: string; root: number; bpm: number; scale: number[]; feel: 6 | 8; density: number; drums: number; bells: boolean }
@@ -16,6 +19,20 @@ export const PIECES: Piece[] = [
 const BARS_PER_PIECE = 24;
 const LOOKAHEAD = 1.5;
 const PREFS_KEY = 'zangti.radio.v1';
+
+/** One item in the rotation: an uploaded recording or a synthesised piece. */
+export interface Entry { id: string; title: string; mood: string; kind: 'upload' | 'synth'; src?: string; piece?: number }
+interface UploadedTrack { id: string; title: string; artist: string; storage: 'google-drive' | 'local-standin' }
+
+let uploads: UploadedTrack[] = [];
+let catalogue: Entry[] = buildCatalogue();
+function buildCatalogue(): Entry[] {
+  return [
+    ...uploads.map(t => ({ id: 'up-' + t.id, title: t.title, mood: (t.artist ? `${t.artist} · ` : '') + 'Uploaded to Valley Radio', kind: 'upload' as const, src: `/api/music/tracks/${t.id}/stream` })),
+    ...PIECES.map((p, i) => ({ id: p.id, title: p.title, mood: p.mood, kind: 'synth' as const, piece: i })),
+  ];
+}
+export const entryAt = (i: number): Entry => catalogue[((i % catalogue.length) + catalogue.length) % catalogue.length];
 
 export type RadioStatus = 'idle' | 'playing' | 'paused';
 export interface RadioState { status: RadioStatus; volume: number; piece: number; bar: number }
@@ -33,10 +50,17 @@ let master: GainNode, bus: GainNode, echo: DelayNode, noise: AudioBuffer;
 let analyser: AnalyserNode | null = null;
 let levelBuf: Uint8Array<ArrayBuffer> | null = null;
 let droneOscs: OscillatorNode[] = [];
+let droneGain: GainNode | null = null;
+let audioEl: HTMLAudioElement | null = null;
+let mode: 'synth' | 'upload' = 'synth';
+/** Audio-clock time at which the synth hands over to an uploaded track at the end of a piece. */
+let handoff = 0;
 let timer = 0;
 let nextTime = 0, step = 0, bar = 0, pieceIdx = 0, melodyIdx = 3, notes = 0;
 let pending: { at: number; piece: number; bar: number }[] = [];
 let skips = 0;
+/** Index into the catalogue of what is scheduled now (state.piece follows it as the audio clock catches up). */
+let cur = 0;
 /** Sources scheduled ahead of time, so a skip can cancel notes that belong to the old piece. */
 let voices: { start: number; end: number; nodes: AudioScheduledSourceNode[] }[] = [];
 const track = (start: number, end: number, ...nodes: AudioScheduledSourceNode[]) => { voices.push({ start, end, nodes }); };
@@ -70,12 +94,19 @@ function build() {
   const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
   const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 180;
   lfo.connect(lfoAmt).connect(lp.frequency); lfo.start();
-  const dg = ctx.createGain(); dg.gain.value = 0.0001; dg.gain.setTargetAtTime(0.11, ctx.currentTime, 1.5);
+  const dg = ctx.createGain(); dg.gain.value = 0.0001;
+  droneGain = dg;
   droneOscs = (['sawtooth', 'sawtooth', 'triangle'] as const).map((type, i) => {
     const o = ctx!.createOscillator(); o.type = type; o.frequency.value = p.root * DRONE_RATIOS[i]; o.detune.value = [0, 4, -6][i];
     o.connect(lp); o.start(); return o;
   });
   lp.connect(dg).connect(bus);
+
+  audioEl = new Audio();
+  audioEl.preload = 'auto';
+  audioEl.addEventListener('ended', () => { void next(); });
+  audioEl.addEventListener('error', () => { if (mode === 'upload' && audioEl!.getAttribute('src')) void next(); });
+  ctx.createMediaElementSource(audioEl).connect(bus);
 
   nextTime = ctx.currentTime + 0.15;
 }
@@ -170,18 +201,24 @@ function advance() {
   if (step >= p.feel) {
     step = 0; bar++;
     if (bar >= BARS_PER_PIECE) {
-      bar = 0; pieceIdx = (pieceIdx + 1) % PIECES.length; melodyIdx = 3;
-      const n = PIECES[pieceIdx];
-      droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(n.root * DRONE_RATIOS[i], nextTime, 1.2));
+      bar = 0; melodyIdx = 3;
+      const ni = (cur + 1) % catalogue.length, n = catalogue[ni];
+      if (n.kind === 'upload') { handoff = nextTime; return; }
+      pieceIdx = n.piece!; cur = ni;
+      const np = PIECES[pieceIdx];
+      droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(np.root * DRONE_RATIOS[i], nextTime, 1.2));
     }
-    pending.push({ at: nextTime, piece: pieceIdx, bar });
+    pending.push({ at: nextTime, piece: cur, bar });
   }
 }
 
 function tick() {
   if (!ctx || state.status !== 'playing') return;
   voices = voices.filter(v => v.end > ctx!.currentTime);
-  while (nextTime < ctx.currentTime + LOOKAHEAD) { scheduleStep(nextTime); advance(); }
+  if (mode === 'synth') {
+    if (handoff) { if (ctx.currentTime >= handoff) { handoff = 0; void startEntry((cur + 1) % catalogue.length); } }
+    else while (nextTime < ctx.currentTime + LOOKAHEAD && !handoff) { scheduleStep(nextTime); advance(); }
+  }
   while (pending.length && pending[0].at <= ctx.currentTime) {
     const e = pending.shift()!;
     if (e.piece !== state.piece) { set({ piece: e.piece, bar: e.bar }); updateMediaSession(); }
@@ -191,7 +228,8 @@ function tick() {
 
 function updateMediaSession() {
   if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: PIECES[state.piece].title, artist: 'ZangTi Valley Radio', album: 'Original sample music' });
+  const e = entryAt(state.piece);
+  navigator.mediaSession.metadata = new MediaMetadata({ title: e.title, artist: 'ZangTi Valley Radio', album: e.kind === 'upload' ? 'Valley Radio uploads' : 'Original sample music' });
   navigator.mediaSession.playbackState = state.status === 'playing' ? 'playing' : 'paused';
 }
 
@@ -207,35 +245,79 @@ export function level(): number {
 export async function play() {
   if (!ctx) {
     build();
+    await startEntry(state.piece, true);
     navigator.mediaSession?.setActionHandler?.('play', () => { void play(); });
     navigator.mediaSession?.setActionHandler?.('pause', pause);
     navigator.mediaSession?.setActionHandler?.('nexttrack', () => { void next(); });
   }
   await ctx!.resume();
+  if (mode === 'synth') droneGain!.gain.setTargetAtTime(0.11, ctx!.currentTime, state.status === 'idle' ? 1.5 : 0.3);
+  else await audioEl!.play().catch(() => {});
   set({ status: 'playing' });
   if (!timer) timer = window.setInterval(tick, 50);
   tick();
   updateMediaSession();
 }
 
-/** Skip to the next piece right away. Notes queued for the old piece are cancelled; the drone glides on, so there is no silence. */
-export async function next() {
-  pieceIdx = (state.piece + 1) % PIECES.length;
-  step = 0; bar = 0; melodyIdx = 3; pending = []; skips++;
+/** Switch to catalogue entry i. Synth notes queued for the old piece are cancelled; between synth pieces the drone glides on, so there is no silence. */
+async function startEntry(i: number, quiet = false) {
+  const e = entryAt(i);
+  cur = catalogue.indexOf(e);
+  step = 0; bar = 0; melodyIdx = 3; pending = []; handoff = 0;
   if (ctx) {
     const now = ctx.currentTime;
     for (const v of voices) if (v.start > now) v.nodes.forEach(n => { try { n.stop(); } catch { /* not started */ } n.disconnect(); });
     voices = voices.filter(v => v.start <= now);
-    const n = PIECES[pieceIdx];
-    droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(n.root * DRONE_RATIOS[i], now, 0.25));
-    nextTime = now + 0.05;
+    if (e.kind === 'upload') {
+      mode = 'upload';
+      droneGain!.gain.setTargetAtTime(0.0001, now, 0.25);
+      audioEl!.src = e.src!;
+      if (!quiet && state.status === 'playing') await audioEl!.play().catch(() => {});
+    } else {
+      mode = 'synth';
+      audioEl!.pause(); audioEl!.removeAttribute('src'); audioEl!.load();
+      pieceIdx = e.piece!;
+      const n = PIECES[pieceIdx];
+      droneOscs.forEach((o, k) => o.frequency.setTargetAtTime(n.root * DRONE_RATIOS[k], now, 0.25));
+      if (!quiet && state.status === 'playing') droneGain!.gain.setTargetAtTime(0.11, now, 0.3);
+      nextTime = now + 0.05;
+    }
   }
-  set({ piece: pieceIdx, bar: 0 });
+  set({ piece: cur, bar: 0 });
+  updateMediaSession();
+}
+
+/** Skip to the next item in the rotation right away. */
+export async function next() {
+  skips++;
+  await startEntry(state.piece + 1);
   await play();
+}
+
+async function refreshUploads() {
+  try {
+    const r = await fetch('/api/music/tracks', { credentials: 'same-origin' });
+    if (!r.ok) return;
+    const nextUploads = ((await r.json()).tracks ?? []) as UploadedTrack[];
+    const curId = entryAt(state.piece).id;
+    uploads = nextUploads;
+    catalogue = buildCatalogue();
+    const at = catalogue.findIndex(e => e.id === curId);
+    if (!ctx || state.status === 'idle') { cur = 0; set({ piece: 0 }); }
+    else if (at >= 0) { cur = at; set({ piece: at }); }
+    else await startEntry(Math.min(state.piece, catalogue.length - 1));
+    listeners.forEach(l => l());
+  } catch { /* offline: keep the current rotation */ }
+}
+if (typeof window !== 'undefined') { void refreshUploads(); onMusicChange(() => { void refreshUploads(); }); }
+
+export function useCatalogue(): Entry[] {
+  return useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l); }; }, () => catalogue);
 }
 
 export function pause() {
   if (!ctx || state.status !== 'playing') return;
+  audioEl?.pause();
   void ctx.suspend();
   set({ status: 'paused' });
   updateMediaSession();
@@ -256,6 +338,7 @@ export function useRadio(): RadioState {
 
 /** Read-only probe used by the e2e tests to confirm the stream is really running. */
 (window as unknown as { __zangtiRadio: () => object }).__zangtiRadio = () => ({
-  status: state.status, piece: PIECES[state.piece].id, context: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0, notes, skips,
+  status: state.status, piece: entryAt(state.piece).id, kind: entryAt(state.piece).kind, uploads: uploads.length, context: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0, notes, skips,
+  audioTime: audioEl?.currentTime ?? 0, audioPaused: audioEl?.paused ?? true,
   queuedAhead: ctx ? nextTime - ctx.currentTime : 0,
 });

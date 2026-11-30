@@ -1,4 +1,5 @@
 import { Link, Navigate } from 'react-router-dom';
+import { Cover } from '../components/Photo';
 import { useDB, useSession } from '../data/store';
 import Art from '../components/Art';
 import { CATEGORIES } from '../components/categories';
@@ -58,7 +59,7 @@ function PublicHome() {
         <div className="hscroll">
           {peaks.map(p => (
             <Link to="/explore" key={p.id} className="peak-card">
-              <Art scene="peak" seed={p.id} />
+              <Cover item={p} scene="peak" />
               <div><strong>{p.name}</strong><span>{p.altitude.toLocaleString('en-IN')} m</span></div>
             </Link>
           ))}
@@ -83,7 +84,7 @@ function PublicHome() {
         <div className="hscroll">
           {acts.map(a => (
             <Link to={'/adventures#' + a.id} key={a.id} className="mini-card">
-              <Art scene={a.scene} seed={a.id} />
+              <Cover item={a} />
               <div><strong>{a.title}</strong><small>{a.difficulty} · {a.days}d · {inr(a.price)}</small></div>
             </Link>
           ))}
@@ -95,7 +96,7 @@ function PublicHome() {
         <div className="hscroll">
           {stays.map(s => (
             <Link to={'/stays/' + s.id} key={s.id} className="mini-card">
-              <Art scene={s.scene} seed={s.id} />
+              <Cover item={s} />
               <div><strong>{s.name}</strong><small>{s.village} · {inr(s.pricePerNight)}/night</small></div>
             </Link>
           ))}
