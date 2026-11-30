@@ -3,7 +3,7 @@
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const reducedMotion = () => reduce.matches;
-/** Phone widths get feedback motion only (like, radio); decorative ripples and bursts are desktop-only. */
+/** Phone widths get feedback motion only (like, radio, press-in); tilt, ripples and bursts are desktop-only. */
 const phone = window.matchMedia('(max-width: 1023px)');
 
 const TILT = '.cat-card, .cat-wide, .cat-pill, .tilt';
@@ -19,7 +19,7 @@ function untilt() {
 }
 
 document.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || reducedMotion()) return untilt();
+  if (e.pointerType !== 'mouse' || reducedMotion() || phone.matches) return untilt();
   const el = (e.target as Element).closest<HTMLElement>(TILT);
   if (el !== tilted) untilt();
   if (!el) return;

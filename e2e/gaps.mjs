@@ -194,9 +194,9 @@ await step('6 photos: business uploads a listing photo in B; traveller A sees th
   await a.screenshot({ path: `${OUT}/09-photo-seen-by-a.png` });
   // a traveller adds a place photo
   await go(a, '/explore');
-  await a.locator('.place', { hasText: 'Kinner Kailash' }).locator('input[type=file]').setInputFiles(IMG);
+  await a.locator('.place').filter({ has: a.getByRole('heading', { name: 'Kinner Kailash', exact: true }) }).locator('input[type=file]').setInputFiles(IMG);
   await a.getByText(/Photo added to Kinner Kailash/).waitFor({ timeout: 10000 });
-  await a.locator('.place', { hasText: 'Kinner Kailash' }).locator('img.cover-photo').waitFor();
+  await a.locator('.place').filter({ has: a.getByRole('heading', { name: 'Kinner Kailash', exact: true }) }).locator('img.cover-photo').waitFor();
 });
 
 await step('5b push: the server sent web-push for the message and booking events to subscribed browsers', async () => {

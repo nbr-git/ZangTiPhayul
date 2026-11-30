@@ -38,6 +38,8 @@ for (const reduce of [false, true]) {
     await step('page transition on route change', async () => {
       await page.getByRole('link', { name: /Hotels & Homestays/ }).first().click();
       await page.waitForURL(/\/stays$/);
+      await page.waitForFunction(() => document.querySelectorAll('.route-view').length === 1 && document.querySelector('.route-view')?.isConnected);
+      await page.waitForTimeout(30);
       const name = await anim('.route-view');
       if (reduce) expect(name === 'none', 'route animation runs under reduced motion: ' + name);
       else if (label === 'phone') expect(name === 'route-fade', 'phone should use the short fade: ' + name);
@@ -108,9 +110,9 @@ for (const reduce of [false, true]) {
 
     await step('radio play/next give feedback and keep working', async () => {
       await go('/music');
-      const play = page.getByRole('button', { name: 'Play valley radio' }).first();
+      const play = await page.getByRole('button', { name: 'Play valley radio' }).first().elementHandle();
       await play.click();
-      const ring = await page.locator('.radio-play').first().evaluate(el => el.hasAttribute('data-pulse') ? getComputedStyle(el, '::after').animationName : 'none');
+      const ring = await play.evaluate(el => el.hasAttribute('data-pulse') ? getComputedStyle(el, '::after').animationName : 'none');
       await page.waitForFunction(() => window.__zangtiRadio().status === 'playing');
       const nextBtn = page.getByRole('button', { name: /Next track/ }).first();
       const before = (await page.evaluate(() => window.__zangtiRadio())).piece;

@@ -6,6 +6,7 @@
   .page-title::before, .detail-body h1::before { display: none; }
   .page-title { margin-top: 2px; }
   .explore > .kin-border { display: none; }
+  .cat-pill { font-size: .75rem; }
 
   /* decorative motion off: flags hang still, mountains stay put, pages swap with a short fade only */
   .lungta .lungta-flag, .hero-frame .lungta-flag, .wx-hero .lungta-flag, .temple-scene .lungta-flag, .auth-art .lungta-flag { animation: none; }
