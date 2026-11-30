@@ -24,3 +24,10 @@ dist-ssr
 *.sw?
 e2e/shots
 data/
+
+# local secrets
+.env
+.env.*
+!.env.example
+coverage
+.vite
