@@ -52,6 +52,8 @@ function Dashboard() {
         <Empty icon="store" title="Nothing listed yet">Post your homestay, taxi, guide profile, goods, an ad or an event. It appears to travellers right away.</Empty>
       )}
 
+      <div className="dash-cols">
+      <div className="dash-main">
       {stays.map(s => {
         const occ = s.rooms.filter(r => r.occupied).length;
         return (
@@ -88,12 +90,16 @@ function Dashboard() {
           <p className="small muted">Travellers with "Available nearby" on can see and book you while you're on duty.</p>
         </section>
       ))}
+      </div>
 
+      <div className="dash-side">
       <ListingGroup title="Guide profiles" items={guides.map(g => ({ edit: `/business/edit/guide/${g.id}`, id: g.id, title: g.name, sub: g.specialties.join(', '), down: g.takenDown }))} />
       <ListingGroup title="Adventure activities" items={acts.map(a => ({ edit: `/business/edit/activity/${a.id}`, id: a.id, title: a.title, sub: `${fmtDate(a.nextDate)} · ${a.booked}/${a.slots} booked`, down: a.takenDown, scene: a.scene }))} />
       <ListingGroup title="Events" items={events.map(e => ({ edit: `/business/edit/event/${e.id}`, id: e.id, title: e.title, sub: `${fmtDate(e.date)} · ${e.attendees.length} signed up`, down: e.takenDown, scene: e.scene }))} />
       <ListingGroup title="Products" items={goods.map(g => ({ edit: `/business/edit/product/${g.id}`, id: g.id, title: g.name, sub: `${inr(g.price)} · ${g.stock} in stock`, down: g.takenDown, scene: g.scene }))} />
       <ListingGroup title="Ads & posts" items={ads.map(p => ({ edit: `/business/edit/ad/${p.id}`, id: p.id, title: p.title ?? p.text.slice(0, 40), sub: `${p.kind} · ${p.likes.length} likes · ${p.comments.length} comments`, down: p.takenDown, scene: p.scene }))} />
+      </div>
+      </div>
       {session && <p className="muted small center">Tip: use the view switch at the top to see the app as a traveller.</p>}
     </div>
   );

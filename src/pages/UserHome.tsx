@@ -35,6 +35,8 @@ export default function UserHome() {
         </Link>
       )}
 
+      <div className="home-cols">
+      <div className="home-main">
       <section className="section"><SnowBanner /></section>
 
       <section className="section">
@@ -51,11 +53,13 @@ export default function UserHome() {
           ))}
         </div>
       </section>
+      </div>
 
-      <section className="section">
+      <section className="section home-side">
         <div className="section-head"><h2>Recent from Kinnaur</h2><Link to="/feed">Feed</Link></div>
         <Feed limit={8} />
       </section>
+      </div>
     </div>
   );
 }

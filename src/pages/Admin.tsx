@@ -52,6 +52,7 @@ function Overview() {
           <button className="btn ghost grow" onClick={() => { switchView('user'); nav('/'); toast('Now viewing as User'); }}><Icon name="user" /> User view</button>
         </div>
       </section>
+      <div className="admin-cols">
       <section className="section">
         <div className="section-head"><h2>Needs attention</h2><Link to="/admin/orders">All orders</Link></div>
         <ul className="order-list">
@@ -66,6 +67,7 @@ function Overview() {
           ))}
         </ul>
       </section>
+      </div>
     </div>
   );
 }

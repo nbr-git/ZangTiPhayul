@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useDB, useSession } from '../data/store';
 import { allowedViews, logout, switchView } from '../data/actions';
@@ -37,6 +37,24 @@ const NAV: Record<'public' | View, { to: string; icon: string; label: string; en
   ],
 };
 
+const DISCOVER = [
+  { to: '/weather', icon: 'mountain', label: 'Snow & weather' },
+  { to: '/stays', icon: 'bed', label: 'Hotels & homestays' },
+  { to: '/taxi', icon: 'car', label: 'Taxis & ride share' },
+  { to: '/adventures', icon: 'flag', label: 'Adventures & guides' },
+  { to: '/events', icon: 'calendar', label: 'Events & festivals' },
+  { to: '/shop', icon: 'bag', label: 'Kinnauri goods' },
+  { to: '/feed', icon: 'comment', label: 'Community feed' },
+];
+
+const DESKTOP = '(min-width: 1024px)';
+function useIsDesktop() {
+  return useSyncExternalStore(
+    cb => { const m = matchMedia(DESKTOP); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => matchMedia(DESKTOP).matches,
+  );
+}
+
 export const VIEW_LABEL: Record<View, string> = { admin: 'Admin', business: 'Business', user: 'User' };
 export const VIEW_HOME: Record<View, string> = { admin: '/admin', business: '/business', user: '/' };
 
@@ -47,15 +65,57 @@ export default function Layout() {
   const [switcher, setSwitcher] = useState(false);
   const items = NAV[view ?? 'public'];
   const views = me ? allowedViews(me.role) : [];
+  const desktop = useIsDesktop();
   const unread = me ? db.messages.filter(m => m.toId === me.id && !m.read).length : 0;
 
   return (
     <div className={'app view-' + (view ?? 'public')}>
+      {desktop && <aside className="sidenav" aria-label="Sidebar">
+        <Link to={view ? VIEW_HOME[view] : '/'} className="brand side-brand" aria-label="ZangTi Fayul home">
+          <TempleMark size={42} />
+          <span>ZangTi<em>Fayul</em><small>Kinnaur · Himachal</small></span>
+        </Link>
+        <nav className="side-group" aria-label="Main">
+          {items.filter(i => i.to !== '/login').map(i => (
+            <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => 'side-item' + (isActive ? ' active' : '')}>
+              <Icon name={i.icon} size={20} /><span>{i.label === 'Me' ? 'Settings' : i.label}</span>
+              {i.to === '/inbox' && unread > 0 && <span className="badge inline">{unread}</span>}
+            </NavLink>
+          ))}
+        </nav>
+        {(view === 'user' || !view) && (
+          <nav className="side-group" aria-label="Discover Kinnaur">
+            <h4>Discover Kinnaur</h4>
+            {DISCOVER.filter(d => !items.some(i => i.to === d.to)).map(d => (
+              <NavLink key={d.to} to={d.to} className={({ isActive }) => 'side-item' + (isActive ? ' active' : '')}>
+                <Icon name={d.icon} size={20} /><span>{d.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
+        <div className="side-foot">
+          <TempleScene height={96} />
+          {me ? (
+            <button className="side-account" onClick={() => setSwitcher(true)}>
+              <Avatar user={me} size={36} />
+              <span><strong>{me.name}</strong><small>{view ? VIEW_LABEL[view] + ' view' : ''}{views.length > 1 ? ' · switch' : ''}</small></span>
+              <Icon name="swap" size={18} />
+            </button>
+          ) : (
+            <div className="side-auth">
+              <Link to="/login" className="btn ghost small">Log in</Link>
+              <Link to="/signup" className="btn primary small">Join</Link>
+            </div>
+          )}
+        </div>
+      </aside>}
+
       <header className="topbar">
         <Link to={view ? VIEW_HOME[view] : '/'} className="brand" aria-label="ZangTi Fayul home">
           <TempleMark size={34} />
           <span>ZangTi<em>Fayul</em></span>
         </Link>
+        {desktop && <span className="topbar-place">Kinnaur · Sutlej, Baspa &amp; Spiti valleys</span>}
         <div className="topbar-right">
           {me && views.length > 1 && (
             <button className={'view-pill v-' + view} onClick={() => setSwitcher(true)} aria-label="Switch view">
@@ -74,14 +134,14 @@ export default function Layout() {
 
       <main className="main"><Outlet /></main>
 
-      <nav className="bottomnav" aria-label="Main">
+      {!desktop && <nav className="bottomnav" aria-label="Main">
         {items.map(i => (
           <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
             <span className="nav-icon"><Icon name={i.icon} />{i.to === '/inbox' && unread > 0 && <span className="badge">{unread}</span>}</span>
             <span>{i.label}</span>
           </NavLink>
         ))}
-      </nav>
+      </nav>}
 
       <Sheet open={switcher} onClose={() => setSwitcher(false)} title={me ? me.name : ''}>
         {me && (

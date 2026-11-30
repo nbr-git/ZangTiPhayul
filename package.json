@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "verify": "node e2e/verify.mjs",
     "verify:edit": "node e2e/edit.mjs",
-    "verify:weather": "node e2e/weather.mjs"
+    "verify:weather": "node e2e/weather.mjs",
+    "verify:desktop": "node e2e/desktop.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
