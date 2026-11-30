@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Cover, PhotoPicker } from '../components/Photo';
 import { PayBadge } from './Pay';
+import { SellerUpi } from '../components/UpiPay';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { uid, useDB, useSession } from '../data/store';
 import {
@@ -496,7 +497,7 @@ function OrdersInner() {
         {orders.map(o => {
           const buyer = db.users.find(u => u.id === o.userId);
           return (
-            <li key={o.id} className="order">
+            <li key={o.id} className={'order' + (o.upi && o.status !== 'cancelled' && o.payment?.status !== 'paid' ? ' with-upi' : '')}>
               <div className="grow">
                 <small className="order-kind">{o.type} · {fmtDate(o.serviceDate)}</small>
                 <strong>{o.title}</strong>
@@ -507,10 +508,11 @@ function OrdersInner() {
                 <b>{inr(o.amount)}</b>
                 <span className={'pill s-' + o.status}>{o.status}</span>
                 <PayBadge o={o} />
-                {o.status === 'placed' && <button className="btn small primary" onClick={() => { setOrderStatus(o.id, 'confirmed'); toast('Confirmed'); }}>Confirm</button>}
+                {o.status === 'placed' && !(o.upi && !o.payment) && <button className="btn small primary" onClick={() => { setOrderStatus(o.id, 'confirmed'); toast('Confirmed'); }}>Confirm</button>}
                 {o.status === 'confirmed' && <button className="btn small ghost" onClick={() => { setOrderStatus(o.id, 'completed'); toast('Marked complete'); }}>Complete</button>}
                 {buyer && <Link className="link-btn" to={'/inbox/' + buyer.id}>Message</Link>}
               </div>
+              <SellerUpi o={o} />
             </li>
           );
         })}

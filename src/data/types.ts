@@ -179,8 +179,26 @@ export interface Order {
   status: 'placed' | 'confirmed' | 'completed' | 'cancelled';
   priority: Priority;
   at: number;
-  /** Set only by the server after a successful checkout. */
-  payment?: { status: 'paid'; id: string; provider: 'test' | 'stripe'; last4?: string; ref?: string; at: number };
+  /** Set only by the server after a successful checkout, or when the business approves a UPI transfer. */
+  payment?: { status: 'paid'; id: string; provider: 'test' | 'stripe' | 'upi'; last4?: string; ref?: string; at: number };
+  /** Direct UPI payment to the business. Set only by the server through the /api/orders/:id/upi/* steps. */
+  upi?: UpiRequest;
+}
+
+/**
+ * requested: the buyer asked to pay; the business must send its UPI QR.
+ * qr: the QR is uploaded and visible to the buyer.
+ * transferred: the buyer says the money was sent; the business approves (order paid + confirmed) or reports it not received (back to qr).
+ */
+export interface UpiRequest {
+  stage: 'requested' | 'qr' | 'transferred';
+  requestedAt: number;
+  qr?: string;
+  upiId?: string;
+  qrAt?: number;
+  utr?: string;
+  transferredAt?: number;
+  note?: string;
 }
 
 export interface Attachment { type: 'post' | 'event' | 'stay' | 'activity' | 'good'; id: string; title: string }

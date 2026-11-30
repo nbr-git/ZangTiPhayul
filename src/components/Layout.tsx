@@ -71,7 +71,7 @@ function LiveNotices() {
   const nav = useNavigate();
   const seen = useRef(new Map<string, string>());
   useEffect(() => {
-    for (const o of getDB().orders) { seen.current.set(o.id, o.status); if (o.payment) seen.current.set(o.id + ':paid', '1'); }
+    for (const o of getDB().orders) { seen.current.set(o.id, o.status); if (o.payment) seen.current.set(o.id + ':paid', '1'); if (o.upi) seen.current.set(o.id + ':upi', o.upi.stage + (o.upi.note ?? '')); }
     for (const m of getDB().messages) seen.current.set(m.id, 'msg');
     const offSync = onSyncError(msg => toast(msg || 'That change was not saved.'));
     const offRemote = onRemoteChange(changes => {
@@ -93,6 +93,14 @@ function LiveNotices() {
           if (!prev && o.sellerId === me && o.userId !== me) toast(`New booking: ${o.title}`);
           else if (prev && prev !== o.status && o.userId === me && o.status !== 'cancelled' && STATUS_TEXT[o.status]) toast(`Your booking “${o.title}” ${STATUS_TEXT[o.status]}`);
           else if (o.payment && o.sellerId === me && !seen.current.has(o.id + ':paid')) { toast(`Payment received for ${o.title}`); seen.current.set(o.id + ':paid', '1'); }
+          const upi = o.upi && !o.payment ? o.upi.stage + (o.upi.note ?? '') : '';
+          if (upi && seen.current.get(o.id + ':upi') !== upi) {
+            const s = o.upi!.stage;
+            if (o.sellerId === me && s === 'requested') toast(`Payment requested for ${o.title}: send your UPI QR`);
+            else if (o.sellerId === me && s === 'transferred') toast(`${o.title}: buyer marked ₹${o.amount} as transferred`);
+            else if (o.userId === me && s === 'qr') toast(o.upi!.note ? `UPI transfer for ${o.title} not received yet` : `UPI QR received for ${o.title}`);
+          }
+          if (upi) seen.current.set(o.id + ':upi', upi);
           seen.current.set(o.id, o.status);
         }
       }

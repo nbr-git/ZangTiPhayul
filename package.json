@@ -24,7 +24,8 @@
     "verify:motion": "node e2e/motion.mjs",
     "verify:snow": "node e2e/snow.mjs",
     "verify:tiles": "node e2e/tiles.mjs",
-    "verify:mobile": "node e2e/mobile.mjs"
+    "verify:mobile": "node e2e/mobile.mjs",
+    "verify:upi": "node e2e/upi.mjs"
   },
   "dependencies": {
     "nodemailer": "^10.6.2",

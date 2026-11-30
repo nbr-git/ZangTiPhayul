@@ -44,6 +44,7 @@ const paths: Record<string, string> = {
   pause: 'M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z',
   volume: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11',
   mute: 'M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z',
 };
 
 export function Icon({ name, size = 22, className, fill = false }: { name: string; size?: number; className?: string; fill?: boolean }) {

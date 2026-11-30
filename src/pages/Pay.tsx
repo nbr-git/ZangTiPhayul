@@ -18,11 +18,16 @@ export async function startCheckout(orderIds: string[], nav: (to: string) => voi
   } catch (e) { return (e as Error).message; }
 }
 
+const UPI_STAGE = { requested: 'UPI · awaiting QR', qr: 'UPI · QR sent', transferred: 'UPI · to verify' } as const;
+
 export function PayBadge({ o }: { o: Order }) {
   if (o.amount <= 0 || o.status === 'cancelled') return null;
-  return o.payment?.status === 'paid'
-    ? <span className="pill pay-paid" data-testid="paid-badge"><Icon name="check" size={12} /> Paid{o.payment.provider === 'test' ? ' · test' : ''}</span>
-    : <span className="pill pay-due">Unpaid</span>;
+  if (o.payment?.status === 'paid') {
+    const how = o.payment.provider === 'test' ? ' · test' : o.payment.provider === 'upi' ? ' · UPI' : '';
+    return <span className="pill pay-paid" data-testid="paid-badge"><Icon name="check" size={12} /> Paid{how}</span>;
+  }
+  if (o.upi) return <span className="pill pay-upi" data-testid="upi-badge">{UPI_STAGE[o.upi.stage]}</span>;
+  return <span className="pill pay-due">Unpaid</span>;
 }
 
 export default function PayPage() {

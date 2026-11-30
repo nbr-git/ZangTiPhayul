@@ -29,7 +29,7 @@ There is no external database server to set up. The API opens one SQLite file, c
 
 ### Schema
 
-All times are Unix milliseconds. App entities are stored as JSON documents in `records`; their shapes are the TypeScript types in `src/data/types.ts`.
+All times are Unix milliseconds. An order's direct UPI payment (`upi`: stage, QR upload URL, optional UPI ID and UTR) lives inside its `records` JSON and is changed only through `POST /api/orders/:id/upi/{request,qr,transferred,approve,reject}`. App entities are stored as JSON documents in `records`; their shapes are the TypeScript types in `src/data/types.ts`.
 
 | Table | Columns (key in bold) | Holds |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ All times are Unix milliseconds. App entities are stored as JSON documents in `r
 | `outbox` | **`id`** (autoincrement), `to_addr`, `from_addr`, `subject`, `body`, `at` | Local stand-in for outgoing mail when SMTP is not configured. |
 | `uploads` | **`id`**, `mime`, `bytes` BLOB, `owner`, `at` | Uploaded photos (listings, places, avatars, posts). |
 | `tracks` | **`id`**, `title`, `artist`, `mime`, `size`, `storage`, `file_id`, `uploaded_by`, `at` | Valley Radio uploads; `storage` is `google-drive` or `local-standin`, `file_id` points at the Drive file or the stand-in file. |
-| `payments` | **`id`**, `user_id`, `data` (JSON), `at` | Test or Stripe payment records for orders. |
+| `payments` | **`id`**, `user_id`, `data` (JSON), `at` | Payment records for orders: test card, Stripe, or a UPI transfer the business approved. |
 | `push_subs` | **`endpoint`**, `user_id`, `sub` (JSON), `at` | Web-push subscriptions. |
 | `cache` | **`key`**, `value` (JSON), `at` | Cached road distances and snow forecasts. |
 

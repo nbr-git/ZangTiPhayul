@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { COLLS, NEWEST_FIRST, allOf, bumpRev, delRec, ensureHashes, findUser, getRec, isEmpty, putRec, rev, seed, snapshot, sql, tx, type Coll, type Rec } from './db.ts';
 import { authorize, visible } from './rules.ts';
 import { distances, dropSubscription, forecasts, notify, pushLog, saveSubscription, vapidPublicKey, type Origin } from './services.ts';
-import { chargeTestCard, getPayment, markPaid, provider, startPayment, verifyStripe } from './pay.ts';
+import { chargeTestCard, getPayment, markPaid, provider, startPayment, upiStep, verifyStripe, type UpiStep } from './pay.ts';
 import { MAX_TRACK_BYTES, clearTracks, driveStatus, linkCallback, linkStart, listTracks, removeTrack, standinConsentPage, streamTrack, unlink, uploadTrack } from './music.ts';
 import { hashPassword, verifyPassword } from '../src/data/password.ts';
 import { RESET_MINUTES, checkResetToken, issueResetToken, mailConfigured, outbox, sendResetMail } from './mail.ts';
@@ -125,6 +125,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
         if (!COLLS.includes(ch.coll) || typeof ch.id !== 'string') throw new HttpError(400, 'Bad change.');
         const before = getRec(ch.coll, ch.id) ?? null;
         let after = ch.data ? { ...ch.data, id: ch.id } as Rec : null;
+        if (after && ch.coll === 'orders') { if (before?.upi) after.upi = before.upi; else delete after.upi; }
         if (after && ch.coll === 'users' && before) after.passwordHash = before.passwordHash;
         const err = authorize(actor, ch.coll, before, after);
         if (err) throw new HttpError(403, err);
@@ -293,6 +294,17 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const { orderIds } = await readJSON<{ orderIds: string[] }>(req);
     try { return json(res, 200, await startPayment(u.id, orderIds ?? [], origin(req))); }
     catch (e) { throw new HttpError(400, (e as Error).message); }
+  }
+  const um = /^\/api\/orders\/([\w-]+)\/upi\/(request|qr|transferred|approve|reject)$/.exec(p);
+  if (um && method === 'POST') {
+    const u = need(me);
+    const body = await readJSON<{ qr?: string; upiId?: string; utr?: string }>(req).catch(() => ({}));
+    let out: ReturnType<typeof upiStep>;
+    try { out = tx(() => { const r = upiStep(u.id, um[1], um[2] as UpiStep, body); bumpRev(); return r; }); }
+    catch (e) { throw new HttpError(e instanceof HttpError ? e.status : 400, (e as Error).message); }
+    broadcast(rev(), [{ coll: 'orders', id: out.order.id, data: out.order as unknown as Rec }]);
+    void notify(out.notice.to, { title: out.notice.title, body: out.notice.body, url: out.notice.url, tag: 'upi-' + out.order.id });
+    return json(res, 200, { order: out.order });
   }
   const pm = /^\/api\/pay\/(pay_[a-f0-9]+)(\/confirm|\/verify)?$/.exec(p);
   if (pm) {

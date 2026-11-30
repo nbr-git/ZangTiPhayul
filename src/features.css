@@ -69,3 +69,22 @@
 .config-card.tone-radio { background: linear-gradient(135deg, #3d2a1e, #7a4b2a); color: #fff3dc; }
 .standin-note summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; list-style-position: inside; }
 .standin-note p { margin: 6px 0 0; }
+
+/* Direct UPI payment panel inside an order row (buyer: History, business: Bookings & orders) */
+.pill.pay-upi { background: #e6e1f3; color: #3f2f6e; }
+.order.with-upi { flex-wrap: wrap; }
+.order.with-upi:active { transform: none; }
+.upi-panel { flex: 1 0 100%; display: grid; gap: 8px; margin-top: 4px; padding: 12px; border-radius: 10px; background: #f7f2e8; border: 1px dashed var(--line); font-size: .9rem; }
+.upi-panel p { margin: 0; }
+.upi-tag { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--apple); }
+.upi-qr { justify-self: center; display: block; padding: 8px; background: #fff; border-radius: 10px; border: 1px solid var(--line); }
+.upi-qr img { display: block; width: min(220px, 60vw); aspect-ratio: 1; object-fit: contain; }
+.upi-thumb { width: 96px; height: 96px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
+.upi-id { text-align: center; word-break: break-all; }
+.upi-note { color: #8f241c; font-weight: 600; }
+.upi-field { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+.upi-field input { font-size: 1rem; min-height: 44px; }
+.upi-form { display: grid; gap: 8px; }
+.upi-form .file-btn { justify-self: start; min-height: 40px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upi-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.upi-actions .btn, .upi-form button { min-height: 40px; }
