@@ -33,7 +33,12 @@ let master: GainNode, bus: GainNode, echo: DelayNode, noise: AudioBuffer;
 let droneOscs: OscillatorNode[] = [];
 let timer = 0;
 let nextTime = 0, step = 0, bar = 0, pieceIdx = 0, melodyIdx = 3, notes = 0;
-const pending: { at: number; piece: number; bar: number }[] = [];
+let pending: { at: number; piece: number; bar: number }[] = [];
+let skips = 0;
+/** Sources scheduled ahead of time, so a skip can cancel notes that belong to the old piece. */
+let voices: { start: number; end: number; nodes: AudioScheduledSourceNode[] }[] = [];
+const track = (start: number, end: number, ...nodes: AudioScheduledSourceNode[]) => { voices.push({ start, end, nodes }); };
+const DRONE_RATIOS = [0.5, 0.75, 0.5];
 
 function build() {
   ctx = new AudioContext();
@@ -55,14 +60,14 @@ function build() {
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
   // continuous drone on root + fifth, gently breathing
-  const p = PIECES[0];
+  const p = PIECES[pieceIdx];
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.7;
   const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
   const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 180;
   lfo.connect(lfoAmt).connect(lp.frequency); lfo.start();
   const dg = ctx.createGain(); dg.gain.value = 0.0001; dg.gain.setTargetAtTime(0.11, ctx.currentTime, 1.5);
-  droneOscs = [[p.root / 2, 'sawtooth', 0], [p.root * 0.75, 'sawtooth', 4], [p.root / 2, 'triangle', -6]].map(([f, type, det]) => {
-    const o = ctx!.createOscillator(); o.type = type as OscillatorType; o.frequency.value = f as number; o.detune.value = det as number;
+  droneOscs = (['sawtooth', 'sawtooth', 'triangle'] as const).map((type, i) => {
+    const o = ctx!.createOscillator(); o.type = type; o.frequency.value = p.root * DRONE_RATIOS[i]; o.detune.value = [0, 4, -6][i];
     o.connect(lp); o.start(); return o;
   });
   lp.connect(dg).connect(bus);
@@ -91,6 +96,7 @@ function flute(t: number, freq: number, dur: number, vel: number) {
   const end = t + dur + 0.6;
   [o1, o2, vib].forEach(o => { o.start(t); o.stop(end); });
   breath.start(t, Math.random() * 0.05); breath.stop(t + 0.25);
+  track(t, end, o1, o2, vib, breath);
 }
 
 function dum(t: number, vel: number) {
@@ -99,6 +105,7 @@ function dum(t: number, vel: number) {
   o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.22);
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * vel, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
   o.connect(g).connect(bus); o.start(t); o.stop(t + 0.45);
+  track(t, t + 0.45, o);
 }
 
 function ta(t: number, vel: number) {
@@ -110,6 +117,7 @@ function ta(t: number, vel: number) {
   const og = c.createGain(); og.gain.setValueAtTime(0.12 * vel, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
   s.connect(f).connect(g).connect(bus); o.connect(og).connect(bus);
   s.start(t, Math.random() * 0.1); s.stop(t + 0.14); o.start(t); o.stop(t + 0.1);
+  track(t, t + 0.14, s, o);
 }
 
 function bell(t: number, freq: number) {
@@ -118,6 +126,7 @@ function bell(t: number, freq: number) {
     const o = c.createOscillator(); o.frequency.value = freq * r;
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 / (i + 1), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / (i + 1));
     o.connect(g); g.connect(bus); g.connect(echo); o.start(t); o.stop(t + 2.4);
+    track(t, t + 2.4, o);
   });
 }
 
@@ -158,8 +167,7 @@ function advance() {
     if (bar >= BARS_PER_PIECE) {
       bar = 0; pieceIdx = (pieceIdx + 1) % PIECES.length; melodyIdx = 3;
       const n = PIECES[pieceIdx];
-      const ratios = [0.5, 0.75, 0.5];
-      droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(n.root * ratios[i], nextTime, 1.2));
+      droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(n.root * DRONE_RATIOS[i], nextTime, 1.2));
     }
     pending.push({ at: nextTime, piece: pieceIdx, bar });
   }
@@ -167,6 +175,7 @@ function advance() {
 
 function tick() {
   if (!ctx || state.status !== 'playing') return;
+  voices = voices.filter(v => v.end > ctx!.currentTime);
   while (nextTime < ctx.currentTime + LOOKAHEAD) { scheduleStep(nextTime); advance(); }
   while (pending.length && pending[0].at <= ctx.currentTime) {
     const e = pending.shift()!;
@@ -186,12 +195,29 @@ export async function play() {
     build();
     navigator.mediaSession?.setActionHandler?.('play', () => { void play(); });
     navigator.mediaSession?.setActionHandler?.('pause', pause);
+    navigator.mediaSession?.setActionHandler?.('nexttrack', () => { void next(); });
   }
   await ctx!.resume();
   set({ status: 'playing' });
   if (!timer) timer = window.setInterval(tick, 50);
   tick();
   updateMediaSession();
+}
+
+/** Skip to the next piece right away. Notes queued for the old piece are cancelled; the drone glides on, so there is no silence. */
+export async function next() {
+  pieceIdx = (state.piece + 1) % PIECES.length;
+  step = 0; bar = 0; melodyIdx = 3; pending = []; skips++;
+  if (ctx) {
+    const now = ctx.currentTime;
+    for (const v of voices) if (v.start > now) v.nodes.forEach(n => { try { n.stop(); } catch { /* not started */ } n.disconnect(); });
+    voices = voices.filter(v => v.start <= now);
+    const n = PIECES[pieceIdx];
+    droneOscs.forEach((o, i) => o.frequency.setTargetAtTime(n.root * DRONE_RATIOS[i], now, 0.25));
+    nextTime = now + 0.05;
+  }
+  set({ piece: pieceIdx, bar: 0 });
+  await play();
 }
 
 export function pause() {
@@ -216,5 +242,6 @@ export function useRadio(): RadioState {
 
 /** Read-only probe used by the e2e tests to confirm the stream is really running. */
 (window as unknown as { __zangtiRadio: () => object }).__zangtiRadio = () => ({
-  status: state.status, piece: PIECES[state.piece].id, context: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0, notes,
+  status: state.status, piece: PIECES[state.piece].id, context: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0, notes, skips,
+  queuedAhead: ctx ? nextTime - ctx.currentTime : 0,
 });

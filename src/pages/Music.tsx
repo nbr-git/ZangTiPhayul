@@ -1,6 +1,6 @@
 import { PIECES, useRadio } from '../audio/radio';
 import Art from '../components/Art';
-import { EqBars, ORIGINAL_LABEL, PlayButton, VolumeSlider } from '../components/Radio';
+import { EqBars, NextButton, ORIGINAL_LABEL, PlayButton, VolumeSlider } from '../components/Radio';
 
 export default function MusicPage() {
   const r = useRadio();
@@ -18,11 +18,12 @@ export default function MusicPage() {
       </section>
 
       <section className="radio-deck" aria-label="Player">
-        <PlayButton big />
+        <div className="deck-buttons"><PlayButton big /><NextButton big /></div>
         <div className="deck-now">
           <small><EqBars on={playing} /> {r.status === 'idle' ? 'Ready' : playing ? 'Now playing' : 'Paused'}</small>
           <strong data-testid="deck-title">{p.title}</strong>
           <span className="muted small">{p.mood}</span>
+          <span className="deck-next small">Up next: {PIECES[(r.piece + 1) % PIECES.length].title}</span>
         </div>
         <VolumeSlider />
       </section>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { PIECES, setVolume, toggle, useRadio } from '../audio/radio';
+import { PIECES, next, setVolume, toggle, useRadio } from '../audio/radio';
 import { Icon } from './ui';
 import { TempleTower } from './Temple';
 
@@ -15,6 +15,16 @@ export function PlayButton({ big = false }: { big?: boolean }) {
   return (
     <button className={'radio-play' + (big ? ' big' : '')} onClick={toggle} aria-label={playing ? 'Pause valley radio' : 'Play valley radio'} aria-pressed={playing}>
       <Icon name={playing ? 'pause' : 'play'} size={big ? 34 : 20} fill />
+    </button>
+  );
+}
+
+export function NextButton({ big = false }: { big?: boolean }) {
+  const r = useRadio();
+  const upcoming = PIECES[(r.piece + 1) % PIECES.length].title;
+  return (
+    <button className={'radio-next' + (big ? ' big' : '')} onClick={() => { void next(); }} aria-label={'Next track: ' + upcoming} title={'Next: ' + upcoming}>
+      <Icon name="next" size={big ? 24 : 18} fill />
     </button>
   );
 }
@@ -46,6 +56,7 @@ export function MiniPlayer({ variant = 'dock' }: { variant?: 'dock' | 'side' }) 
         </span>
       </Link>
       <PlayButton />
+      <NextButton />
     </div>
   );
 }

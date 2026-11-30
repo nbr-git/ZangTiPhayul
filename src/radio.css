@@ -94,3 +94,16 @@
   .page.music > .original-note { margin-top: 16px; }
   .home-side .radio-card, .home-main .radio-card { max-width: none; }
 }
+
+.radio-next {
+  display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid rgba(201,162,74,.7); background: transparent; color: inherit;
+}
+.radio-next:active { transform: scale(.95); }
+.radio-next.big { width: 56px; height: 56px; border-color: var(--timber-l); color: var(--timber-d); background: var(--card); box-shadow: inset 0 -3px 0 rgba(74,46,26,.15); }
+.mini-player .radio-next { color: #f6efe2; }
+.mini-player.dock { gap: 8px; }
+.mini-player.side .radio-play, .mini-player.side .radio-next { width: 36px; height: 36px; }
+.mini-player.side { gap: 6px; }
+.deck-buttons { display: flex; align-items: center; gap: 12px; }
+.deck-next { color: var(--timber); font-weight: 700; margin-top: 2px; }

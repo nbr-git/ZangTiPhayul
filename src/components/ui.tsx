@@ -37,6 +37,7 @@ const paths: Record<string, string> = {
   swap: 'M7 4l-4 4 4 4M3 8h14M17 12l4 4-4 4M21 16H7',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z',
   play: 'M7 4.5l12.5 7.5L7 19.5z',
+  next: 'M5 5l10 7-10 7zM17 5h2.5v14H17z',
   pause: 'M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z',
   volume: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11',
   mute: 'M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5',

@@ -107,6 +107,57 @@ await step('resume continues the same stream; volume control works and is rememb
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('zangti.radio.v1'))).volume === 0.35, 'volume not saved');
 });
 
+async function expectSkipTo(locator, title, id, where) {
+  const before = await probe();
+  await locator.getByRole('button', { name: /^Next track/ }).click();
+  await page.locator('[data-testid="now-playing"], [data-testid="deck-title"]').filter({ hasText: title }).first().waitFor({ timeout: 1000 });
+  const soon = await probe();
+  expect(soon.piece === id, `${where}: expected ${id}, got ${soon.piece}`);
+  expect(soon.skips === before.skips + 1, `${where}: skip not registered`);
+  expect(soon.status === 'playing' && soon.context === 'running', `${where}: stream stopped on skip`);
+  expect(soon.queuedAhead > 0.3, `${where}: nothing queued right after skip (${soon.queuedAhead}s)`);
+  await wait(1500);
+  const later = await probe();
+  expect(later.time - soon.time > 1, `${where}: audio clock stalled after skip`);
+  expect(later.notes > soon.notes, `${where}: no new notes after skip`);
+  expect(later.piece === id, `${where}: piece changed again unexpectedly`);
+}
+
+await step('Next on the /music deck skips immediately and keeps playing', async () => {
+  await page.waitForURL(/\/music$/);
+  expect((await probe()).status === 'playing', 'radio not playing before skip');
+  await page.locator('.deck-next').filter({ hasText: 'Up next: Kalpa Nati Steps' }).waitFor();
+  await expectSkipTo(page.locator('.radio-deck'), 'Kalpa Nati Steps', 'kalpa-nati', 'deck');
+  await page.locator('.rotation li.current').filter({ hasText: 'Kalpa Nati Steps' }).waitFor();
+  await page.locator('.mini-player [data-testid="now-playing"]').filter({ hasText: 'Kalpa Nati Steps' }).waitFor();
+  await shot('05-next-on-deck');
+});
+
+await step('Next on the phone dock, then again after a page change, wrapping to the first piece', async () => {
+  await expectSkipTo(page.locator('.mini-player.dock'), 'Kinner Kailash Dusk', 'kailash-dusk', 'dock on /music');
+  await page.locator('.bottomnav').getByRole('link', { name: 'Explore' }).click();
+  await page.waitForURL(/\/explore$/);
+  await wait(800);
+  const p = await probe();
+  expect(p.status === 'playing' && p.piece === 'kailash-dusk', 'stream changed on page change');
+  await expectSkipTo(page.locator('.mini-player.dock'), 'Baspa Dawn', 'baspa-dawn', 'dock on /explore');
+  await page.locator('.bottomnav').getByRole('link', { name: 'Stays' }).click();
+  await page.waitForURL(/\/stays$/);
+  await wait(1200);
+  const q = await probe();
+  expect(q.status === 'playing' && q.context === 'running' && q.piece === 'baspa-dawn', 'stream stopped after page change');
+  await page.locator('.mini-player [data-testid="now-playing"]').filter({ hasText: 'Baspa Dawn' }).waitFor();
+  expect(await page.evaluate(() => window.__noReload) === marker, 'page reloaded during client navigation');
+  await shot('06-next-dock-after-nav');
+});
+
+await step('desktop sidebar mini player also has Next', async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('.mini-player.side').waitFor();
+  await expectSkipTo(page.locator('.mini-player.side'), 'Kalpa Nati Steps', 'kalpa-nati', 'sidebar');
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
 await step('no audio files or third-party streams are requested', async () => {
   const bad = requests.filter(u => /\.(mp3|ogg|wav|m4a|aac|opus|flac|webm)(\?|$)/i.test(u) || /deluxsalon/i.test(u) || !u.startsWith(BASE) && !u.startsWith('data:'));
   expect(bad.length === 0, 'unexpected requests: ' + bad.slice(0, 3).join(', '));
