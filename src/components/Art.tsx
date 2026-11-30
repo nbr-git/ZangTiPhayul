@@ -57,7 +57,7 @@ function caps(pts: [number, number][], frac: number, r: () => number): string[] 
   return out;
 }
 
-export default function Art({ scene, seed, className, palette }: { scene: Scene; seed: string | number; className?: string; palette?: number }) {
+export default function Art({ scene, seed, className, palette, snowy }: { scene: Scene; seed: string | number; className?: string; palette?: number; snowy?: boolean }) {
   const svg = useMemo(() => {
     const r = rng(seed + scene);
     const pi = palette ?? (scene === 'festival' ? 2 + Math.floor(r() * 2) : Math.floor(r() * 4));
@@ -118,6 +118,11 @@ export default function Art({ scene, seed, className, palette }: { scene: Scene;
     }
 
     els.push(<polygon key="near" points={poly(near)} fill={P.near} />);
+    if (snowy) {
+      const top = near.map(([x, y]) => `${x},${y}`).join(' ');
+      const under = [...near].reverse().map(([x, y], i) => `${x},${y + 5 + (i % 3) * 2}`).join(' ');
+      els.push(<polygon key="nearsnow" points={`${top} ${under}`} fill={P.snow} opacity={0.92} />);
+    }
 
     switch (scene) {
       case 'village':
@@ -176,6 +181,8 @@ export default function Art({ scene, seed, className, palette }: { scene: Scene;
         break;
     }
 
+    if (snowy) for (let i = 0; i < 70; i++) els.push(<circle key={'sn' + i} cx={r() * 400} cy={r() * 240} r={0.8 + r() * 1.6} fill="#fff" opacity={0.55 + r() * 0.4} />);
+
     return (
       <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" className={"art" + (className ? " " + className : "")} role="img" aria-hidden="true">
         <defs>
@@ -185,7 +192,7 @@ export default function Art({ scene, seed, className, palette }: { scene: Scene;
         {els}
       </svg>
     );
-  }, [scene, seed, palette, className]);
+  }, [scene, seed, palette, className, snowy]);
   return svg;
 }
 

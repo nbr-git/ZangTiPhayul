@@ -8,6 +8,7 @@ import { CATEGORIES } from '../components/categories';
 import { PostCard, ShareSheet } from '../components/social';
 import { Avatar, Empty, Icon, daysUntil, resizeImage, toast } from '../components/ui';
 import { VILLAGE_NAMES } from '../data/geo';
+import { SnowBanner } from './Weather';
 
 export default function UserHome() {
   const db = useDB();
@@ -33,6 +34,8 @@ export default function UserHome() {
           <span className="count">{upcoming.length} upcoming</span>
         </Link>
       )}
+
+      <section className="section"><SnowBanner /></section>
 
       <section className="section">
         <div className="cat-stack">

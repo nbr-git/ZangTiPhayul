@@ -23,6 +23,7 @@ export default function Explore() {
         {CATEGORIES.map(c => (
           <Link key={c.key} to={c.to} className={'cat-pill ' + c.tone}><Icon name={c.icon} /><span>{c.title}</span></Link>
         ))}
+        <Link to="/weather" className="cat-pill tone-snow"><Icon name="mountain" /><span>Snow & Weather</span></Link>
       </div>
       <div className="kin-border" aria-hidden="true" />
       <div className="chips" role="tablist">

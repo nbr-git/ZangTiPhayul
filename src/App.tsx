@@ -14,6 +14,7 @@ import Inbox, { Chat } from './pages/Inbox';
 import History from './pages/History';
 import Settings from './pages/Settings';
 import BusinessHome, { BusinessEdit, BusinessNew, BusinessOrders } from './pages/Business';
+import WeatherPage, { SnowVillage } from './pages/Weather';
 import AdminConsole, { AdminModerate, AdminOrders } from './pages/Admin';
 import { Empty } from './components/ui';
 
@@ -40,6 +41,8 @@ export default function App() {
           <Route path="adventures" element={<Adventures />} />
           <Route path="events" element={<Events />} />
           <Route path="shop" element={<Shop />} />
+          <Route path="weather" element={<WeatherPage />} />
+          <Route path="weather/:village" element={<SnowVillage />} />
           <Route path="inbox" element={<Inbox />} />
           <Route path="inbox/:id" element={<Chat />} />
           <Route path="history" element={<History />} />
