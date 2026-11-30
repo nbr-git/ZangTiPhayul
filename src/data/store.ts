@@ -8,7 +8,15 @@ const SESSION_KEY = 'zangti.session.v1';
 function loadDB(): DB {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw) as DB;
+    if (raw) {
+      const stored = JSON.parse(raw) as DB;
+      if ((stored.version ?? 1) < 2) {
+        stored.places = buildSeed().places;
+        stored.version = 2;
+        localStorage.setItem(DB_KEY, JSON.stringify(stored));
+      }
+      return stored;
+    }
   } catch { /* corrupted storage falls through to reseed */ }
   const seed = buildSeed();
   localStorage.setItem(DB_KEY, JSON.stringify(seed));

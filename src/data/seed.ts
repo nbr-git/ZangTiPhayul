@@ -60,7 +60,7 @@ export function buildSeed(): DB {
   ];
 
   const db: DB = {
-    version: 1,
+    version: 2,
     users,
     places: [
       { id: 'p1', name: 'Kinner Kailash', kind: 'peak', altitude: 6050, scene: 'peak', blurb: 'Sacred to Shiva; its 79-ft Shivling rock pinnacle changes colour through the day. Seen best from Kalpa at dawn.' },
@@ -69,7 +69,12 @@ export function buildSeed(): DB {
       { id: 'p4', name: 'Raldang', kind: 'peak', altitude: 5499, scene: 'peak', blurb: 'The pyramid you see from every Kalpa rooftop at sunrise.' },
       { id: 'p5', name: 'Chitkul', kind: 'village', altitude: 3450, scene: 'village', blurb: 'Slate-roofed wooden houses, Mathi Devi temple and the Baspa running ice-blue.' },
       { id: 'p6', name: 'Kalpa', kind: 'village', altitude: 2960, scene: 'orchard', blurb: 'Apple orchards and chilgoza pines facing the Kinner Kailash massif.' },
-      { id: 'p7', name: 'Kamru Fort', kind: 'village', altitude: 2900, scene: 'village', blurb: 'Tower fort of the Bushahr kings above Sangla, guarding Kamakhya Devi.' },
+      { id: 'p7', name: 'Kamru Fort & Kamakhya Devi', kind: 'temple', altitude: 2900, scene: 'temple', blurb: 'Five-storey tower fort of the Bushahr kings above Sangla; the goddess sits on the top floor under a slate roof.' },
+      { id: 'p13', name: 'Mathi Devi Temple, Chitkul', kind: 'temple', altitude: 3450, scene: 'temple', blurb: 'The valley goddess\'s wooden temple, about 500 years old, with a carved deodar facade and a stone-slab roof.' },
+      { id: 'p14', name: 'Chandika Devi Temple, Kothi', kind: 'temple', altitude: 2700, scene: 'temple', blurb: 'Tiered timber temple below Kinner Kailash with gilded deity, kath-kuni walls and a flagged courtyard.' },
+      { id: 'p15', name: 'Narayan-Nagini Temple, Kalpa', kind: 'temple', altitude: 2960, scene: 'temple', blurb: 'Slate-roofed temple in old Kalpa with carved balconies facing the Kinner Kailash range.' },
+      { id: 'p16', name: 'Badri Narayan Temple, Batseri', kind: 'temple', altitude: 2770, scene: 'temple', blurb: 'Rebuilt in deodar after a fire; dense carved panels around a quiet courtyard.' },
+      { id: 'p17', name: 'Sapni Fort Temple', kind: 'temple', altitude: 2400, scene: 'temple', blurb: 'A seven-storey timber-and-stone tower, among the tallest traditional towers in Kinnaur.' },
       { id: 'p8', name: 'Nako Lake', kind: 'lake', altitude: 3662, scene: 'lake', blurb: 'Willow-ringed lake that freezes solid by January. Ice skating and winter walks.' },
       { id: 'p9', name: 'Rakchham Falls', kind: 'waterfall', altitude: 3100, scene: 'waterfall', blurb: 'Snowmelt cascades tumbling into the Baspa between granite boulders.' },
       { id: 'p10', name: 'Nako Waterfall', kind: 'waterfall', altitude: 3700, scene: 'waterfall', blurb: 'A short walk from the lake past the Lotsawa Lhakhang monastery.' },

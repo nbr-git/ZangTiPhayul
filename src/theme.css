@@ -1,0 +1,203 @@
+/* Kinnauri temple & mountain visual system.
+   Materials: deodar timber, dry stone (kath-kuni), slate roofs, brass kalash, vermilion temple paint, snow. */
+:root {
+  --ink: #221b16;
+  --ink-2: #3d3129;
+  --paper: #f3eee4;
+  --card: #fffaf2;
+  --line: #ddd1bd;
+  --muted: #6f655b;
+  --apple: #b23a26;
+  --apple-d: #8f2c1c;
+  --saffron: #c9a24a;
+  --timber: #6b4428;
+  --timber-d: #4a2e1a;
+  --timber-l: #9a6b44;
+  --stone: #cdc5b6;
+  --stone-d: #a39a8b;
+  --slate: #3f4b54;
+  --slate-l: #56626c;
+  --brass: #c9a24a;
+  --r: 14px;
+  --r-sm: 10px;
+  --roof-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 26'%3E%3Cpath d='M30 0v4' stroke='%23c9a24a' stroke-width='1.6'/%3E%3Ccircle cx='30' cy='5.6' r='2' fill='%23c9a24a'/%3E%3Cpath d='M22 15h16l-5-7h-6z' fill='%2356626c'/%3E%3Cpath d='M22 15h16' stroke='%234a2e1a' stroke-width='1.6'/%3E%3Cpath d='M7 24h46l-11-9H18z' fill='%2356626c'/%3E%3Cpath d='M7 24.5h46' stroke='%234a2e1a' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+body {
+  background-color: #cfc6b6;
+  background-image: repeating-linear-gradient(180deg, #6b4428 0 6px, #cfc6b6 6px 34px);
+}
+.app { background: var(--paper); }
+
+/* ---- top bar: carved timber eave with hanging fringe ---- */
+.topbar {
+  background: linear-gradient(180deg, #5a3920, #4a2e1a);
+  border-bottom: 0; color: #f6efe2;
+  box-shadow: 0 2px 0 var(--brass);
+}
+.topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 8px; pointer-events: none;
+  background:
+    linear-gradient(135deg, #4a2e1a 50%, transparent 50%) 0 0 / 8px 8px repeat-x,
+    linear-gradient(225deg, #4a2e1a 50%, transparent 50%) 0 0 / 8px 8px repeat-x;
+}
+.brand { color: #f6efe2; }
+.brand span { color: #f6efe2; }
+.brand em { color: var(--brass); }
+.topbar .btn.primary { box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.view-pill { box-shadow: 0 0 0 1.5px rgba(201,162,74,.6); }
+.view-pill.v-user { background: #3d6080; }
+.avatar-btn .avatar { box-shadow: 0 0 0 2px var(--brass); }
+.avatar-btn .dot { border-color: #4a2e1a; }
+
+/* ---- bottom nav: slate roof with scalloped shingles ---- */
+.bottomnav {
+  background: var(--slate); border-radius: 0; box-shadow: 0 -2px 0 var(--timber-d);
+}
+.bottomnav::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 9px; pointer-events: none;
+  background: radial-gradient(circle at 50% 100%, var(--slate) 6px, transparent 6.5px) 0 0 / 12px 9px repeat-x;
+}
+.nav-item { color: #b6c0c6; }
+.nav-item.active .nav-icon { background: var(--brass); color: var(--timber-d); }
+.nav-icon { border-radius: 6px; }
+
+/* ---- kath-kuni divider: deodar beams around dry-stone courses ---- */
+.kin-border {
+  height: 18px; margin: 18px -16px;
+  background:
+    linear-gradient(var(--timber), var(--timber)) top / 100% 5px no-repeat,
+    linear-gradient(var(--timber), var(--timber)) bottom / 100% 5px no-repeat,
+    repeating-linear-gradient(90deg, var(--stone) 0 26px, var(--stone-d) 26px 28px, #c3baab 28px 52px, var(--stone-d) 52px 54px);
+  border: 0;
+}
+.shawl-border {
+  height: 14px; margin: 18px -16px;
+  background:
+    linear-gradient(135deg, var(--maroon) 25%, transparent 25%) -7px 0 / 14px 14px,
+    linear-gradient(225deg, var(--maroon) 25%, transparent 25%) -7px 0 / 14px 14px,
+    linear-gradient(315deg, var(--maroon) 25%, transparent 25%) 0 0 / 14px 14px,
+    linear-gradient(45deg, var(--maroon) 25%, var(--brass) 25%) 0 0 / 14px 14px;
+  border-top: 3px solid var(--thepang); border-bottom: 3px solid var(--thepang);
+}
+
+/* ---- headings: tiered roof above every page title ---- */
+.page-title::before, .detail-body h1::before, .gate h2::before {
+  content: ''; display: block; width: 54px; height: 24px; margin-bottom: 6px; background: var(--roof-mark) no-repeat left bottom / contain;
+}
+.gate h2::before { margin: 0 auto 6px; display: none; }
+.section-head h2, .sub { display: flex; align-items: center; gap: 8px; }
+.section-head h2::before, .sub::before {
+  content: ''; width: 9px; height: 9px; flex-shrink: 0; background: var(--brass); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--timber-l);
+}
+.eyebrow { color: var(--apple); }
+
+/* ---- buttons: painted temple doors with carved edge ---- */
+.btn { border-radius: 8px; }
+.btn.primary { background: var(--apple); box-shadow: inset 0 -3px 0 rgba(0,0,0,.22), 0 0 0 1px #7a2414; }
+.btn.primary:hover:not(:disabled) { background: var(--apple-d); }
+.btn.ghost { border-color: var(--timber-l); color: var(--timber-d); background: var(--card); }
+.btn.glass { border-radius: 8px; }
+.icon-btn.floating { background: rgba(255,250,242,.92); box-shadow: 0 0 0 1.5px var(--timber-l); }
+.chip { border-radius: 6px; border-color: #cbbda6; }
+.chip.on { background: var(--timber); border-color: var(--timber-d); color: #fff7e8; box-shadow: inset 0 -2px 0 var(--timber-d); }
+.seg { background: #e2d8c6; border-radius: 10px; box-shadow: inset 0 0 0 1px #cbbda6; }
+.seg button { border-radius: 7px; }
+.seg button.on { box-shadow: inset 0 3px 0 var(--timber), 0 1px 3px rgba(34,27,22,.15); }
+input, select, textarea { border-radius: 8px; border-color: #d6c9b3; }
+.tag { border-radius: 4px; background: #e8dcc6; color: var(--timber-d); }
+.toggle.on { background: var(--thepang); }
+
+/* ---- cards: a timber lintel over carved panels ---- */
+.list-card, .activity, .place, .good, .post, .snow-card, .event-main, .driver, .guide, .ride, .form-card,
+.dash-card, .composer, .auth-card, .kind-card, .mini-card, .peak-card {
+  border-radius: var(--r); border: 1px solid #d8cab2; border-top: 4px solid var(--timber);
+  box-shadow: 0 1px 0 #fff inset, 0 4px 14px rgba(34,27,22,.08);
+}
+.post.ad { border-top-color: var(--brass); }
+.order, .mini-list li, .mod-list li, .wx-row > a, .wx-row > div, .guide-sec > ul > li, .event-row, .thread-list a {
+  border-color: #dccfb9;
+}
+.order, .mini-list li, .mod-list li, .wx-row > a, .wx-row > div, .event-row { border-left: 4px solid var(--stone-d); border-radius: 10px; }
+.admin-order { border-left-width: 5px; }
+
+/* carved door frame inside image tiles */
+.cat-card, .cat-wide, .snow-banner, .taxi-hero, .wx-hero, .admin-head, .ad-preview, .sheet-art {
+  border-radius: 10px; outline: 2px solid rgba(255,244,222,.38); outline-offset: -7px;
+}
+.cat-card { border-top: 4px solid var(--timber); }
+.cat-wide { border-left: 5px solid var(--timber); }
+.cat-wide-copy strong, .cat-label strong { letter-spacing: .01em; }
+.cat-pill svg { border-radius: 6px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.22), 0 3px 0 var(--timber-d); }
+.cat-pill.tone-apple svg { background: var(--apple); }
+.cat-pill.tone-saffron svg { background: #9a6b2a; }
+.cat-pill.tone-glacier svg { background: var(--slate-l); }
+.cat-pill.tone-dusk svg { background: #5b4a72; }
+.cat-pill.tone-thepang svg { background: var(--thepang); }
+.cat-pill.tone-snow svg { background: #3d6080; }
+.tone-saffron .cat-wide-copy { background: linear-gradient(90deg, rgba(107,68,40,.94) 0%, rgba(107,68,40,.4) 70%, transparent); }
+.tone-glacier .cat-wide-copy { background: linear-gradient(90deg, rgba(63,75,84,.94) 0%, rgba(63,75,84,.4) 70%, transparent); }
+.cat-card.tone-saffron .cat-label { background: linear-gradient(transparent, rgba(107,68,40,.94)); }
+.cat-card.tone-glacier .cat-label { background: linear-gradient(transparent, rgba(63,75,84,.94)); }
+
+/* ---- public hero: temple courtyard against the range, copy on a timber panel ---- */
+.hero { height: auto; max-height: none; min-height: 0; background: #2b211b; }
+.hero::after { display: none; }
+.hero-frame { position: relative; height: 330px; }
+.hero-frame .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero .kin-border { margin: 0; }
+.hero-copy { position: static; padding: 18px 20px 24px; background: linear-gradient(180deg, #3a2a1f, #2b211b); }
+.hero-copy .eyebrow { color: var(--brass); }
+.hero h1 { font-size: 2.15rem; text-shadow: none; }
+.hero p { color: #e6dccb; }
+
+/* ---- dark panels in timber and slate ---- */
+.next-up, .profile-card { background: linear-gradient(135deg, #5a3920, #3a2414); box-shadow: inset 0 -3px 0 var(--brass); }
+.next-up small { color: var(--brass); }
+.toggle-card, .wx-outlook { background: var(--slate); box-shadow: inset 4px 0 0 var(--brass); }
+.date-chip { background: var(--timber); border-radius: 6px; box-shadow: inset 0 -3px 0 var(--timber-d); }
+.date-chip span { color: #f1d58f; }
+.event-date span { color: var(--apple); }
+.join-card { background: linear-gradient(135deg, #5a3920, #3a2414) !important; border-top: 4px solid var(--brass); border-radius: 12px; }
+.join-card p { color: #e6dccb; }
+
+.biz-head { position: relative; overflow: hidden; background: linear-gradient(135deg, #5a3920, #3a2414); box-shadow: inset 0 -4px 0 var(--brass); border-radius: 12px; }
+.biz-head > *:not(.biz-temple) { position: relative; }
+.biz-temple { position: absolute; right: -6px; bottom: -8px; pointer-events: none; }
+.biz-head .eyebrow { color: var(--brass); }
+.stats div { background: rgba(255,244,222,.1); border-radius: 6px; box-shadow: inset 0 2px 0 rgba(201,162,74,.5); }
+.admin-head > div { background: linear-gradient(180deg, rgba(34,27,22,.2), rgba(34,27,22,.9)); }
+.config-card { border-radius: 10px; box-shadow: inset 0 4px 0 rgba(0,0,0,.18), inset 0 0 0 2px rgba(255,255,255,.14); }
+.config-card.tone-apple { background: var(--apple); }
+.config-card.tone-glacier { background: var(--slate-l); }
+.config-card.tone-dusk { background: #5b4a72; }
+
+/* ---- empty states & gates: a temple standing in the valley ---- */
+.empty { border: 1.5px dashed #cbbda6; background: linear-gradient(180deg, transparent 60%, rgba(205,197,182,.35)); border-radius: 12px; }
+.empty-art { position: relative; display: inline-block; margin-bottom: 4px; }
+.empty-icon { position: absolute; right: -10px; bottom: 4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--apple); box-shadow: 0 0 0 1.5px var(--timber-l); }
+.gate .temple-scene { width: 100%; max-width: 280px; }
+
+/* ---- misc ---- */
+.sheet { border-top: 5px solid var(--timber); }
+.sheet-grip { background: var(--timber-l); }
+.toast { background: var(--timber-d); box-shadow: 0 0 0 1.5px var(--brass); }
+.rooms .room { border-radius: 8px; }
+.room.picked { border-color: var(--apple); }
+.stepper button { color: var(--apple); }
+.bubble.out { background: var(--timber); }
+.foot { border-top: 4px solid var(--timber); margin-top: 24px; background: linear-gradient(180deg, #e8dfcf, var(--paper)); }
+.wx-rank { background: #e5dccb; color: var(--timber-d); border-radius: 6px; }
+.snow-card .rank { border-radius: 6px; background: var(--timber); }
+.wx-badge { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--brass); }
+.itinerary { border-left-color: var(--timber); }
+.guide-sec.expect { background: #ece5d6; box-shadow: inset 4px 0 0 var(--brass); }
+.expect-label { color: var(--timber); }
+.mini-row { background: #f6ecd8; border-color: #e3cfa6; border-radius: 8px; }
+.demo { background: #efe6d4; }
+.role-legend span { background: #e8dcc6; border-radius: 4px; }
+.notice { border-left: 4px solid var(--brass); border-radius: 8px; }
+.auth-art { height: 250px; }
+.auth-card { margin-top: -24px; }
+.wx-hero > div { background: linear-gradient(90deg, rgba(10,18,32,.78) 0%, rgba(10,18,32,.35) 60%, transparent), linear-gradient(transparent 40%, rgba(10,18,32,.6)); }
+.wx-hero p { max-width: 72%; }

@@ -3,7 +3,7 @@ export type View = Role;
 
 export type Scene =
   | 'peak' | 'village' | 'waterfall' | 'trek' | 'climb' | 'festival'
-  | 'goods' | 'taxi' | 'stay' | 'lake' | 'orchard' | 'river';
+  | 'goods' | 'taxi' | 'stay' | 'lake' | 'orchard' | 'river' | 'temple';
 
 export interface User {
   id: string;
@@ -184,7 +184,7 @@ export interface Message {
 export interface Place {
   id: string;
   name: string;
-  kind: 'peak' | 'village' | 'waterfall' | 'lake' | 'pass';
+  kind: 'peak' | 'village' | 'waterfall' | 'lake' | 'pass' | 'temple';
   altitude: number;
   blurb: string;
   scene: Scene;

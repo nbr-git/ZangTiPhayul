@@ -36,7 +36,7 @@ export default function Shop() {
         <h1 className="page-title">Kinnauri goods</h1>
         <p className="muted">Handwoven, hand-cracked, sun-dried. Sold by makers.</p>
       </div>
-      <div className="kin-border" aria-hidden="true" />
+      <div className="shawl-border" aria-hidden="true" />
       <div className="chips">{CATS.map(c => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(c)}>{c}</button>)}</div>
       {goods.length === 0 && <Empty icon="bag" title="Nothing here yet" />}
       <div className="goods-grid">

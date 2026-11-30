@@ -14,7 +14,7 @@ export function Login() {
   const [err, setErr] = useState('');
   return (
     <div className="page auth">
-      <div className="auth-art"><Art scene="village" seed="login-chitkul" palette={2} /></div>
+      <div className="auth-art"><Art scene="temple" seed="login-mathi-devi" palette={2} /></div>
       <form className="auth-card" onSubmit={e => {
         e.preventDefault();
         const r = login(username, password);
@@ -55,7 +55,7 @@ export function Signup() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <div className="page auth">
-      <div className="auth-art"><Art scene={role === 'business' ? 'stay' : 'trek'} seed={'signup' + role} palette={1} /></div>
+      <div className="auth-art"><Art scene={role === 'business' ? 'temple' : 'village'} seed={'signup' + role} palette={1} /></div>
       <form className="auth-card" onSubmit={e => {
         e.preventDefault();
         const r = signup({ ...f, role, village: f.village || undefined });

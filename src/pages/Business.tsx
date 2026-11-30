@@ -9,6 +9,7 @@ import { VILLAGE_NAMES } from '../data/geo';
 import type { Activity, ActivityType, EventItem, Good, Guide, Post, Room, Scene, Stay, Taxi } from '../data/types';
 import Art from '../components/Art';
 import { RequireView } from '../components/Layout';
+import { TempleTower } from '../components/Temple';
 import { Empty, Icon, Toggle, fmtDate, fromDateInput, inr, toDateInput, toast } from '../components/ui';
 
 export default function BusinessHome() {
@@ -35,6 +36,7 @@ function Dashboard() {
   return (
     <div className="page">
       <section className="biz-head">
+        <TempleTower size={150} mono="rgba(255,255,255,.1)" className="biz-temple" />
         <span className="eyebrow">{adminPreview ? 'Admin preview · Business view' : 'Business dashboard'}</span>
         <h1>{me!.name}</h1>
         <div className="stats">

@@ -29,7 +29,7 @@ function Overview() {
   return (
     <div className="page">
       <section className="admin-head">
-        <Art scene="peak" seed="admin" palette={3} />
+        <Art scene="temple" seed="admin-kamru" palette={3} side />
         <div>
           <span className="eyebrow">Configurations</span>
           <h1>Admin console</h1>

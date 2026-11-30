@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { User } from '../data/types';
+import { TempleTower } from './Temple';
 
 const paths: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
@@ -97,7 +98,12 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 }
 
 export function Empty({ icon = 'mountain', title, children }: { icon?: string; title: string; children?: ReactNode }) {
-  return <div className="empty"><Icon name={icon} size={34} /><strong>{title}</strong>{children && <p>{children}</p>}</div>;
+  return (
+    <div className="empty">
+      <span className="empty-art"><TempleTower size={72} /><span className="empty-icon"><Icon name={icon} size={18} /></span></span>
+      <strong>{title}</strong>{children && <p>{children}</p>}
+    </div>
+  );
 }
 
 export const inr = (n: number) => n === 0 ? 'Free' : '₹' + n.toLocaleString('en-IN');

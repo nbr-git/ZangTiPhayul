@@ -64,7 +64,7 @@ export default function WeatherPage() {
   return (
     <div className="page weather">
       <section className="wx-hero">
-        <Art scene="peak" seed="weather-hero" palette={3} snowy />
+        <Art scene="temple" seed="weather-hero" palette={3} snowy side />
         <div>
           <span className="eyebrow">Weather · Kinnaur</span>
           <h1>Snow outlook</h1>

@@ -24,7 +24,8 @@ function PublicHome() {
   return (
     <div className="page landing">
       <section className="hero">
-        <Art scene="peak" seed="kinner-kailash-hero" palette={0} className="hero-art" />
+        <div className="hero-frame"><Art scene="temple" seed="kinner-kailash-hero" palette={0} className="hero-art" /></div>
+        <div className="kin-border" aria-hidden="true" />
         <div className="hero-copy">
           <span className="eyebrow">Kinnaur · Himachal Pradesh</span>
           <h1>Beyond the last<br />village on the road.</h1>
@@ -35,8 +36,6 @@ function PublicHome() {
           </div>
         </div>
       </section>
-
-      <div className="kin-border" aria-hidden="true" />
 
       <section className="section"><SnowBanner /></section>
 

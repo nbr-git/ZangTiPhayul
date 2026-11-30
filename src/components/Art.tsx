@@ -1,5 +1,6 @@
 import { useMemo, type ReactElement } from 'react';
 import type { Scene } from '../data/types';
+import { templeEls } from './Temple';
 
 type Pal = { top: string; bot: string; far: string; mid: string; near: string; snow: string; orb: string; night?: boolean };
 const PALETTES: Pal[] = [
@@ -57,7 +58,7 @@ function caps(pts: [number, number][], frac: number, r: () => number): string[] 
   return out;
 }
 
-export default function Art({ scene, seed, className, palette, snowy }: { scene: Scene; seed: string | number; className?: string; palette?: number; snowy?: boolean }) {
+export default function Art({ scene, seed, className, palette, snowy, side }: { scene: Scene; seed: string | number; className?: string; palette?: number; snowy?: boolean; side?: boolean }) {
   const svg = useMemo(() => {
     const r = rng(seed + scene);
     const pi = palette ?? (scene === 'festival' ? 2 + Math.floor(r() * 2) : Math.floor(r() * 4));
@@ -124,7 +125,20 @@ export default function Art({ scene, seed, className, palette, snowy }: { scene:
       els.push(<polygon key="nearsnow" points={`${top} ${under}`} fill={P.snow} opacity={0.92} />);
     }
 
+    const temple = (x: number, baseY: number, s: number, k: string) => (
+      <g key={k} transform={`translate(${x - 50 * s} ${baseY - 140 * s}) scale(${s})`}>{templeEls({ lit: P.night || pi === 2, snow: snowy ? P.snow : undefined })}</g>
+    );
+
     switch (scene) {
+      case 'temple': {
+        els.push(<polygon key="court" points="70,240 110,214 290,214 330,240" fill="#b9b1a2" />);
+        for (let i = 0; i < 6; i++) els.push(<line key={'cl' + i} x1={110 - i * 7} x2={290 + i * 7} y1={214 + i * 5} y2={214 + i * 5} stroke="#9c9488" strokeWidth={0.8} />);
+        els.push(<rect key="wallL" x={40} y={208} width={70} height={10} fill="#a39a8b" />);
+        els.push(<rect key="wallR" x={290} y={208} width={70} height={10} fill="#a39a8b" />);
+        els.push(side ? temple(322, 216, 0.95, 'tmain') : temple(200, 216, 1.15, 'tmain'));
+        for (let i = 0; i < 4; i++) els.push(tree(i < 2 ? 18 + i * 34 : 316 + (i - 2) * 40, 236, 1.3 + r() * 0.4, 'tt' + i));
+        break;
+      }
       case 'village':
       case 'stay': {
         const n = scene === 'stay' ? 1 : 5;
@@ -132,6 +146,7 @@ export default function Art({ scene, seed, className, palette, snowy }: { scene:
           const x = scene === 'stay' ? 200 : 60 + i * 70 + r() * 20;
           els.push(house(x, 232 - (i % 2) * 8, scene === 'stay' ? 2.2 : 1.1 + r() * 0.3, 'h' + i));
         }
+        if (scene === 'village') els.push(temple(320 + r() * 30, 232, 0.42, 'vt'));
         if (scene === 'stay') els.push(<path key="smoke" d="M218,165 c-8,-10 8,-16 0,-28 c-6,-10 6,-14 2,-24" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={4} fill="none" strokeLinecap="round" />);
         for (let i = 0; i < 6; i++) els.push(tree(20 + r() * 360, 238, 0.9 + r() * 0.6, 't' + i));
         break;
@@ -192,7 +207,7 @@ export default function Art({ scene, seed, className, palette, snowy }: { scene:
         {els}
       </svg>
     );
-  }, [scene, seed, palette, className, snowy]);
+  }, [scene, seed, palette, className, snowy, side]);
   return svg;
 }
 

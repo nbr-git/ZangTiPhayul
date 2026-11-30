@@ -7,7 +7,7 @@ import { Icon } from '../components/ui';
 import type { Place } from '../data/types';
 
 const KINDS: { key: Place['kind'] | 'all'; label: string }[] = [
-  { key: 'all', label: 'All' }, { key: 'peak', label: 'Peaks' }, { key: 'village', label: 'Villages' },
+  { key: 'all', label: 'All' }, { key: 'temple', label: 'Temples' }, { key: 'peak', label: 'Peaks' }, { key: 'village', label: 'Villages' },
   { key: 'waterfall', label: 'Waterfalls' }, { key: 'lake', label: 'Lakes' }, { key: 'pass', label: 'Passes' },
 ];
 

@@ -4,6 +4,7 @@ import { useDB, useSession } from '../data/store';
 import { allowedViews, logout, switchView } from '../data/actions';
 import type { View } from '../data/types';
 import { Avatar, Icon, Sheet, Toaster, toast } from './ui';
+import { TempleMark, TempleScene } from './Temple';
 
 const NAV: Record<'public' | View, { to: string; icon: string; label: string; end?: boolean }[]> = {
   public: [
@@ -52,7 +53,7 @@ export default function Layout() {
     <div className={'app view-' + (view ?? 'public')}>
       <header className="topbar">
         <Link to={view ? VIEW_HOME[view] : '/'} className="brand" aria-label="ZangTi Fayul home">
-          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26 L11 10 L16 17 L21 8 L30 26Z" fill="currentColor" /><path d="M21 8 L24.5 14.5 L22 13.5 L20 15 L18.4 12.6Z" fill="#fff" /></svg>
+          <TempleMark size={34} />
           <span>ZangTi<em>Fayul</em></span>
         </Link>
         <div className="topbar-right">
@@ -129,7 +130,7 @@ export function RequireView({ views, children }: { views: View[]; children: Reac
 function Gate({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className="gate">
-      <Icon name="mountain" size={42} />
+      <TempleScene height={130} />
       <h2>{title}</h2>
       <p className="muted">{body}</p>
       {action ?? <Link className="btn primary" to={'/login?next=' + encodeURIComponent(location.pathname)}>Log in</Link>}
